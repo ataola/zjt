@@ -7,11 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-09
+
 ### Added
 
 - `layout` now falls back to GNU screen when tmux is unavailable; `ZJT_MUX=tmux|screen|none` overrides the choice. Screen windows are spawned directly in their directory, and `repair` appends missing windows.
 - `--json` output for `agent status`, `task list`, `outbox list`, `sync status` and `gate`.
 - systemd and launchd timer templates for `outbox flush` and event sync (`config/systemd/`, `config/launchd/`); `sync pull` and `sync push` skip silently when no remote is configured.
+- Documentation in English, Simplified Chinese, Japanese and Korean; issue forms, pull request template, security policy and code of conduct.
 
 ## [0.2.1] - 2026-12-09
 
@@ -49,7 +52,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wt`: worktree isolation.
 - `tests/run.sh`: full flow in a temporary HOME, never touching real configuration.
 
-[Unreleased]: https://github.com/ataola/zjt/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/ataola/zjt/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/ataola/zjt/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/ataola/zjt/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ataola/zjt/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/ataola/zjt/releases/tag/v0.1.0
