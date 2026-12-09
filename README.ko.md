@@ -23,6 +23,17 @@ AI CLI를 두 개 이상 쓰면 어느 머신에서든 같은 세 가지 문제�
 
 <p align="center"><img src="docs/architecture.svg" alt="two nodes connected by ssh rpc and a git event repository" width="820"></p>
 
+## zjt의 위치
+
+| | 예시 | 제공하는 것 | 제공하지 않는 것 |
+|---|---|---|---|
+| 오케스트레이션 프레임워크 | LangGraph, CrewAI, AutoGen | 에이전트 그래프, 메시지 전달, 도구 라우팅 | 기존 CLI가 머신을 넘어 공존할 자리 |
+| 에이전트 플랫폼 | Dify, n8n, Flowise | 시각적 흐름, 호스팅 런타임, UI | 그 플랫폼으로부터의 자유 |
+| 터미널 에이전트 | Claude Code, Codex, OpenCode, Aider | 저장소 하나에 강한 에이전트 하나 | 에이전트 간·머신 간 협업 |
+| **zjt** | 이 저장소 | **기존 CLI**를 위한 레이아웃, 공유 상태, 권고형 임대, 디스패치, 체크포인트 | 에이전트 런타임, 모델 게이트웨이, UI |
+
+그래프 편집기가 필요하면 플랫폼을, 에이전트 하나면 터미널 에이전트를 쓰세요. zjt는 그 사이의 층입니다.
+
 ## 이것이 아닌 것
 
 - **모델도 프록시도 아닙니다.** zjt는 CLI를 실행·조정할 뿐 모델을 호출하지 않습니다.
@@ -105,7 +116,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 |---|---|
 | `zjt init` | 노드 초기화 또는 번들 가져오기 |
 | `zjt export` | 자격 증명 없는 이전 번들 내보내기 |
-| `zjt doctor` | 플랫폼·설정 점검 |
+| `zjt doctor` | 플랫폼·설정 점검(`--json`) |
 | `zjt layout` | 레이아웃: `enter` `repair` `list` `status` `kill` |
 | `zjt adapter` | 어댑터: `list` `show` `detect` `run` |
 | `zjt agent` | 레지스트리: `start` `done` `block` `note` `status` |

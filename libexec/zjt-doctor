@@ -1,10 +1,42 @@
 #!/usr/bin/env bash
 # zjt doctor — platform checks. It says what is missing instead of failing later.
 #
+# Usage:
+#   zjt doctor            human-readable report
+#   zjt doctor --json     machine-readable report (same checks, same exit code)
+#
 # Exit codes: 0 all good (warnings allowed); 1 at least one failure.
 set -uo pipefail
 : "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
+
+json=0
+[ "${1:-}" = "--json" ] && json=1
+
+JSON_TMP=""
+SEC=""
+if [ "$json" -eq 1 ]; then
+  JSON_TMP=$(mktemp "${TMPDIR:-/tmp}/zjt-doctor.XXXXXX") || exit 1
+  trap 'rm -f "$JSON_TMP"' EXIT
+fi
+
+section() {
+  SEC="$1"
+  [ "$json" -eq 1 ] || printf '\n%s\n' "$1"
+}
+
+record() { # <status> <detail>
+  [ "$json" -eq 1 ] || return 0
+  printf '{"section":"%s","status":"%s","detail":"%s"}\n' \
+    "$(json_str "$SEC")" "$1" "$(json_str "$2")" >>"$JSON_TMP"
+}
+
+# In JSON mode the human printers become recorders, so every check is captured
+# without duplicating the check list.
+ok()   { if [ "$json" -eq 1 ]; then record ok "$*";   else printf '%s✓%s %s\n' "$C_GREEN" "$C_OFF" "$*"; fi; }
+warn() { if [ "$json" -eq 1 ]; then record warn "$*"; else printf '%s!%s %s\n' "$C_YELLOW" "$C_OFF" "$*"; fi; }
+bad()  { if [ "$json" -eq 1 ]; then record fail "$*"; else printf '%s✗%s %s\n' "$C_RED" "$C_OFF" "$*"; fi; }
+dim()  { if [ "$json" -eq 1 ]; then record info "$*"; else printf '%s%s%s\n' "$C_DIM" "$*" "$C_OFF"; fi; }
 
 fails=0
 warns=0
@@ -12,7 +44,7 @@ warns=0
 need() { if zjt_have "$1"; then ok "$2"; else bad "$2"; fails=$((fails + 1)); fi; }
 want() { if zjt_have "$1"; then ok "$2"; else warn "$2"; warns=$((warns + 1)); fi; }
 
-printf '\nPlatform\n'
+section "Platform"
 need bash "bash $(bash --version 2>/dev/null | head -1 | awk '{print $4}')"
 if [ "${BASH_VERSINFO[0]:-0}" -ge 3 ]; then
   if [ "${BASH_VERSINFO[0]}" -eq 3 ] && [ "${BASH_VERSINFO[1]:-0}" -lt 2 ]; then
@@ -30,12 +62,12 @@ want ssh "ssh (needed for peers)"
 want tmux "tmux (interactive layout; headless without it)"
 want screen "screen (fallback for tmux)"
 
-printf '\nDirectories\n'
+section "Directories"
 for d in "$ZJT_CONFIG_DIR" "$ZJT_STATE_DIR" "$ZJT_DATA_DIR"; do
   if mkdir -p "$d" 2>/dev/null && [ -w "$d" ]; then ok "writable: $d"; else bad "not writable: $d"; fails=$((fails + 1)); fi
 done
 
-printf '\nNode\n'
+section "Node"
 if zjt_node_id >/dev/null 2>&1; then
   ok "id   $(zjt_node_id)"
   ok "name $(zjt_node_name)"
@@ -47,7 +79,7 @@ else
   fails=$((fails + 1))
 fi
 
-printf '\nEvent repository\n'
+section "Event repository"
 sd=$(zjt_sync_dir)
 if [ -d "$sd/.git" ]; then
   ok "initialised: $sd"
@@ -61,7 +93,7 @@ else
   warn "not initialised (zjt sync init <remote> or zjt sync init --local)"
 fi
 
-printf '\nAdapters\n'
+section "Adapters"
 for f in "$ZJT_ROOT"/adapters/*.conf "$ZJT_CONFIG_DIR"/adapters/*.conf; do
   [ -f "$f" ] || continue
   n=$(basename "$f" .conf)
@@ -75,11 +107,11 @@ for f in "$ZJT_ROOT"/adapters/*.conf "$ZJT_CONFIG_DIR"/adapters/*.conf; do
   fi
 done
 
-printf '\nOptional capabilities\n'
+section "Optional capabilities"
 mux=none
 if zjt_have tmux; then mux=tmux; elif zjt_have screen; then mux=screen; fi
 [ "$mux" = none ] && { warn "neither tmux nor screen (headless only)"; warns=$((warns + 1)); } || ok "mux: $mux"
-want python3 "python3 (optional; needed by `zjt digest`)"
+want python3 "python3 (optional; needed by \`zjt digest\`)"
 if [ -r /sys/fs/cgroup/cgroup.controllers ] || [ -d /sys/fs/cgroup/memory ]; then
   ok "cgroup available (zjt gate can enforce limits)"
 else
@@ -87,5 +119,11 @@ else
   warns=$((warns + 1))
 fi
 
-printf '\nResult: %d failure(s), %d warning(s)\n' "$fails" "$warns"
+if [ "$json" -eq 1 ]; then
+  printf '{"checks":['
+  awk 'BEGIN{first=1} {if(!first) printf ","; first=0; printf "%s", $0}' "$JSON_TMP"
+  printf '],"failures":%d,"warnings":%d}\n' "$fails" "$warns"
+else
+  printf '\nResult: %d failure(s), %d warning(s)\n' "$fails" "$warns"
+fi
 [ "$fails" -eq 0 ]

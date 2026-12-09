@@ -109,6 +109,10 @@ check_json "task list --json" "$Z" task list --json
 check_json "outbox list --json" "$Z" outbox list --json
 check_json "sync status --json" "$Z" sync status --json
 check_json "gate --json" "$Z" gate --json
+  check_json "doctor --json" "$Z" doctor --json
+  "$Z" doctor >/dev/null 2>&1; h=$?
+  "$Z" doctor --json >/dev/null 2>&1; j=$?
+  [ "$h" -eq "$j" ] && { pass=$((pass+1)); printf 'ok   doctor exit code matches in both modes\n'; } || { fail=$((fail+1)); printf 'FAIL doctor exit mismatch %s vs %s\n' "$h" "$j"; }
 
 printf '\n== layout (mux) ==\n'
 if command -v tmux >/dev/null 2>&1; then

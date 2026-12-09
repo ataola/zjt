@@ -23,6 +23,17 @@
 
 <p align="center"><img src="docs/architecture.svg" alt="two nodes connected by ssh rpc and a git event repository" width="820"></p>
 
+## zjt 站在哪一层
+
+| | 代表 | 给你什么 | 不给你什么 |
+|---|---|---|---|
+| 编排框架 | LangGraph、CrewAI、AutoGen | agent 图、消息传递、工具路由 | 让现成 CLI 跨机器共处的地方 |
+| Agent 平台 | Dify、n8n、Flowise | 可视化流程、托管运行时、界面 | 脱离该平台的自由 |
+| 终端 agent | Claude Code、Codex、OpenCode、Aider | 一个仓库里的一个强 agent | agent 之间、机器之间的协作 |
+| **zjt** | 本仓库 | 为**现成 CLI** 提供布局、共享状态、advisory 租约、派单与断点 | agent 运行时、模型网关、界面 |
+
+想要图形化编排，用平台；只想要一个 agent，用终端 agent。zjt 是它们中间的那一层。
+
 ## 它不是什么
 
 - **不是模型，也不是中转。** zjt 只负责启动和协调 CLI，自己从不调用模型。
@@ -105,7 +116,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 |---|---|
 | `zjt init` | 初始化节点，或导入设备包 |
 | `zjt export` | 导出无凭据设备包（换机用） |
-| `zjt doctor` | 平台与配置体检 |
+| `zjt doctor` | 平台与配置体检（`--json`） |
 | `zjt layout` | 会话布局：`enter` `repair` `list` `status` `kill` |
 | `zjt adapter` | 适配器：`list` `show` `detect` `run` |
 | `zjt agent` | 登记：`start` `done` `block` `note` `status` |

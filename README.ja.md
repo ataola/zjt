@@ -23,6 +23,17 @@ AI CLI を 2 つ以上使うと、どのマシンでも同じ 3 つの問題が�
 
 <p align="center"><img src="docs/architecture.svg" alt="two nodes connected by ssh rpc and a git event repository" width="820"></p>
 
+## zjt の立ち位置
+
+| | 例 | 提供するもの | 提供しないもの |
+|---|---|---|---|
+| オーケストレーションフレームワーク | LangGraph、CrewAI、AutoGen | エージェントグラフ、メッセージ受け渡し、ツールルーティング | 既存 CLI がマシンをまたいで共存する場所 |
+| エージェントプラットフォーム | Dify、n8n、Flowise | ビジュアルフロー、ホスト型ランタイム、UI | そのプラットフォームからの自由 |
+| ターミナルエージェント | Claude Code、Codex、OpenCode、Aider | 1 リポジトリに 1 つの強力なエージェント | エージェント間・マシン間の協調 |
+| **zjt** | 本リポジトリ | **既存 CLI** のためのレイアウト、共有状態、助言的リース、ディスパッチ、チェックポイント | エージェントランタイム、モデルゲートウェイ、UI |
+
+グラフエディタが欲しいならプラットフォームを。1 つのエージェントが欲しいならターミナルエージェントを。zjt はその間の層です。
+
 ## これは何ではないか
 
 - **モデルでも中継でもありません。** zjt は CLI の起動と調整だけを行い、モデルを呼びません。
@@ -105,7 +116,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 |---|---|
 | `zjt init` | ノード初期化、またはバンドルの取り込み |
 | `zjt export` | 認証情報を含まない移行バンドルの書き出し |
-| `zjt doctor` | プラットフォームと設定の検査 |
+| `zjt doctor` | プラットフォームと設定の検査（`--json`） |
 | `zjt layout` | レイアウト: `enter` `repair` `list` `status` `kill` |
 | `zjt adapter` | アダプタ: `list` `show` `detect` `run` |
 | `zjt agent` | レジストリ: `start` `done` `block` `note` `status` |

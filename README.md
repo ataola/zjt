@@ -23,6 +23,17 @@ It is deliberately boring: one dispatcher, one file per subcommand, plain text s
 
 <p align="center"><img src="docs/architecture.svg" alt="two nodes connected by ssh rpc and a git event repository" width="820"></p>
 
+## Where zjt fits
+
+| | Examples | Gives you | Does not give you |
+|---|---|---|---|
+| Orchestration framework | LangGraph, CrewAI, AutoGen | agent graphs, message passing, tool routing | a place for existing CLIs to coexist across machines |
+| Agent platform | Dify, n8n, Flowise | visual flows, a hosted runtime, a UI | freedom from that platform |
+| Terminal agent | Claude Code, Codex, OpenCode, Aider | one strong agent in one repository | coordination between agents or machines |
+| **zjt** | this repository | layout, shared state, advisory leases, dispatch and checkpoints for **existing** CLIs | an agent runtime, a model gateway, a UI |
+
+If you want a graph editor, use a platform. If you want one agent, use a terminal agent. zjt is the piece between them.
+
 ## What it is not
 
 - **Not a model or a proxy.** zjt launches and coordinates CLIs; it never calls a model itself.
@@ -105,7 +116,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 |---|---|
 | `zjt init` | Initialise a node, or import an exported bundle |
 | `zjt export` | Export a credential-free bundle for a new machine |
-| `zjt doctor` | Platform and configuration checks |
+| `zjt doctor` | Platform and configuration checks (`--json`) |
 | `zjt layout` | Session layout: `enter`, `repair`, `list`, `status`, `kill` |
 | `zjt adapter` | Adapters: `list`, `show`, `detect`, `run` |
 | `zjt agent` | Activity registry: `start`, `done`, `block`, `note`, `status` |
