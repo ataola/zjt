@@ -2,4 +2,5 @@
 *.tar.gz
 .DS_Store
 dist/
-node_modules/
+node_modules/__pycache__/
+*.pyc
