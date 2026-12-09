@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# zjt adapter — AI CLI 适配器：看有什么、能不能用、怎么一次性调用
+# zjt adapter — AI CLI adapters: list, probe, and one-shot invocation
 #
-# 用法:
-#   zjt adapter list              列出适配器与探测结果
-#   zjt adapter show <name>       打印适配器配置
-#   zjt adapter detect <name>     跑一次探测命令
-#   zjt adapter run <name> <text> 一次性调用，结果打到 stdout
+# Usage:
+#   zjt adapter list              list adapters and whether the binary exists
+#   zjt adapter show <name>       print the adapter config
+#   zjt adapter detect <name>     run the detect command once
+#   zjt adapter run <name> <text> one-shot call, result on stdout
 #
-# 适配器是 k=v 文本（不用 yaml，为了零依赖）：
+# Adapters are key = value text (no yaml, to stay dependency-free):
 #   name = claude
 #   binary = claude
 #   detect = claude --version
@@ -16,7 +16,7 @@
 #   env_pass = ANTHROPIC_API_KEY
 #   trust = standard
 set -uo pipefail
-: "${ZJT_ROOT:?请通过 zjt 调用}"
+: "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 
 adapter_files() {
@@ -41,34 +41,34 @@ cmd_list() {
 
 cmd_show() {
   local f
-  f=$(zjt_adapter_file "${1:-}") || { printf 'zjt adapter: 没有 %s\n' "${1:-}" >&2; exit 1; }
+  f=$(zjt_adapter_file "${1:-}") || { printf 'zjt adapter: no such adapter: %s\n' "${1:-}" >&2; exit 1; }
   cat "$f"
 }
 
 cmd_detect() {
   local f d rc
-  f=$(zjt_adapter_file "${1:-}") || { printf 'zjt adapter: 没有 %s\n' "${1:-}" >&2; exit 1; }
+  f=$(zjt_adapter_file "${1:-}") || { printf 'zjt adapter: no such adapter: %s\n' "${1:-}" >&2; exit 1; }
   d=$(kv_get "$f" detect 2>/dev/null || true)
-  [ -n "$d" ] || { dim "没有 detect 配置"; return 0; }
+  [ -n "$d" ] || { dim "no detect command configured"; return 0; }
   printf '$ %s\n' "$d"
   sh -c "$d"
   rc=$?
-  [ "$rc" -eq 0 ] && ok "探测成功" || bad "探测失败 rc=$rc"
+  [ "$rc" -eq 0 ] && ok "detect succeeded" || bad "detect failed rc=$rc"
   return "$rc"
 }
 
 cmd_run() {
   local name="$1" prompt="$2" f bin args envp
-  f=$(zjt_adapter_file "$name") || { printf 'zjt adapter: 没有 %s\n' "$name" >&2; exit 1; }
+  f=$(zjt_adapter_file "$name") || { printf 'zjt adapter: no such adapter: %s\n' "$name" >&2; exit 1; }
   bin=$(kv_get "$f" binary 2>/dev/null || true)
-  [ -n "$bin" ] || { printf 'zjt adapter: %s 没写 binary\n' "$name" >&2; exit 1; }
-  zjt_have "$bin" || { printf 'zjt adapter: %s 不在 PATH\n' "$bin" >&2; exit 127; }
+  [ -n "$bin" ] || { printf 'zjt adapter: %s has no binary\n' "$name" >&2; exit 1; }
+  zjt_have "$bin" || { printf 'zjt adapter: %s is not on PATH\n' "$bin" >&2; exit 127; }
 
   args=$(kv_get "$f" oneshot.args 2>/dev/null || true)
   envp=$(kv_get "$f" env_pass 2>/dev/null || true)
 
-  # {prompt} 必须按「整个参数」替换，不能拼进字符串再拆词，
-  # 否则带空格的目标会被拆成多个参数（这个坑踩过）。
+  # {prompt} must be a whole argument. Substituting it into a string and then
+  # splitting on spaces breaks prompts that contain spaces.
   local -a argv
   argv=()
   if [ -n "$args" ]; then
@@ -83,10 +83,10 @@ cmd_run() {
     argv=("$prompt")
   fi
 
-  # env_pass 只做提示：名字由用户 shell 提供，zjt 不存也不读值
+  # env_pass is advisory: the user's shell provides the value; zjt never reads it.
   local v
   for v in $envp; do
-    eval "test -n \"\${$v:-}\"" || printf 'zjt adapter: 提醒——%s 未设（%s 可能起不来）\n' "$v" "$name" >&2
+    eval "test -n \"\${$v:-}\"" || printf 'zjt adapter: warning: %s is not set (%s may fail)\n' "$v" "$name" >&2
   done
 
   ( cd "${ZJT_WORKDIR:-$PWD}" && exec "$bin" "${argv[@]}" )
@@ -97,6 +97,6 @@ case "${1:-list}" in
   show) shift || true; cmd_show "$@" ;;
   detect) shift || true; cmd_detect "$@" ;;
   run) shift || true; cmd_run "${1:-}" "${2:-}" ;;
-  -h|--help|help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) printf 'zjt adapter: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+  -h|--help|help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt adapter: unknown action %s\n' "$1" >&2; exit 2 ;;
 esac

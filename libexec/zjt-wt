@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# zjt wt — 工作树：一任务一隔离目录，绕开「两个 agent 改同一个工作区」
+# zjt wt — worktrees: one isolated directory per task
 #
-# 用法:
-#   zjt wt new <名字> [--repo 路径] [--base main]
-#   zjt wt ls [--repo 路径]
-#   zjt wt path <名字> [--repo 路径]
-#   zjt wt rm <名字> [--repo 路径] [--force]
+# Usage:
+#   zjt wt new <name> [--repo path] [--base main]
+#   zjt wt ls [--repo path]
+#   zjt wt path <name> [--repo path]
+#   zjt wt rm <name> [--repo path] [--force]
 #
-# 目录固定放在仓库同级：<repo>-wt-<名字>，一眼能看出归属。
+# Directories sit next to the repository: <repo>-wt-<name>, so ownership is obvious.
 set -uo pipefail
-: "${ZJT_ROOT:?请通过 zjt 调用}"
+: "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 
 REPO="${ZJT_WT_REPO:-$PWD}"
@@ -23,16 +23,16 @@ parse() {
       --repo) REPO="${2:-}"; shift 2 ;;
       --base) BASE="${2:-}"; shift 2 ;;
       --force) FORCE=1; shift ;;
-      -h|--help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
       *) [ -z "$NAME" ] && NAME="$1"; shift ;;
     esac
   done
 }
 
 need_repo() {
-  zjt_have git || { printf 'zjt wt: 需要 git\n' >&2; exit 1; }
-  REPO=$(cd "$REPO" 2>/dev/null && pwd) || { printf 'zjt wt: 不是目录 %s\n' "$REPO" >&2; exit 1; }
-  git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || { printf 'zjt wt: 不是 git 仓库 %s\n' "$REPO" >&2; exit 1; }
+  zjt_have git || { printf 'zjt wt: git is required\n' >&2; exit 1; }
+  REPO=$(cd "$REPO" 2>/dev/null && pwd) || { printf 'zjt wt: not a directory: %s\n' "$REPO" >&2; exit 1; }
+  git -C "$REPO" rev-parse --git-dir >/dev/null 2>&1 || { printf 'zjt wt: not a git repository: %s\n' "$REPO" >&2; exit 1; }
 }
 
 wt_path() {
@@ -43,14 +43,14 @@ wt_path() {
 
 cmd_new() {
   need_repo
-  [ -n "$NAME" ] || { printf 'zjt wt new: 需要名字\n' >&2; exit 2; }
+  [ -n "$NAME" ] || { printf 'zjt wt new: a name is required\n' >&2; exit 2; }
   [ -n "$BASE" ] || BASE=$(git -C "$REPO" rev-parse --abbrev-ref HEAD 2>/dev/null || echo main)
   local p
   p=$(wt_path "$NAME")
-  [ -e "$p" ] && { printf 'zjt wt: 已存在 %s\n' "$p" >&2; exit 1; }
+  [ -e "$p" ] && { printf 'zjt wt: already exists: %s\n' "$p" >&2; exit 1; }
   git -C "$REPO" worktree add -b "$NAME" "$p" "$BASE" || exit $?
   ok "$p"
-  dim "cd $p   # 干完 zjt wt rm $NAME"
+  dim "cd $p   # when done: zjt wt rm $NAME"
 }
 
 cmd_list() {
@@ -60,20 +60,20 @@ cmd_list() {
 
 cmd_path() {
   need_repo
-  [ -n "$NAME" ] || { printf 'zjt wt path: 需要名字\n' >&2; exit 2; }
+  [ -n "$NAME" ] || { printf 'zjt wt path: a name is required\n' >&2; exit 2; }
   local p
   p=$(wt_path "$NAME")
-  [ -d "$p" ] || { printf 'zjt wt: 没有 %s\n' "$p" >&2; exit 1; }
+  [ -d "$p" ] || { printf 'zjt wt: no such worktree: %s\n' "$p" >&2; exit 1; }
   printf '%s\n' "$p"
 }
 
 cmd_rm() {
   need_repo
-  [ -n "$NAME" ] || { printf 'zjt wt rm: 需要名字\n' >&2; exit 2; }
+  [ -n "$NAME" ] || { printf 'zjt wt rm: a name is required\n' >&2; exit 2; }
   local p
   p=$(wt_path "$NAME")
   if [ -d "$p" ] && [ -n "$(git -C "$p" status --porcelain 2>/dev/null)" ] && [ "$FORCE" -ne 1 ]; then
-    printf 'zjt wt: %s 有未提交改动，确认丢弃就加 --force\n' "$p" >&2
+    printf 'zjt wt: %s has uncommitted changes; add --force to discard them\n' "$p" >&2
     exit 1
   fi
   local args=(remove)
@@ -81,7 +81,7 @@ cmd_rm() {
   args+=("$p")
   git -C "$REPO" worktree "${args[@]}" || exit $?
   git -C "$REPO" branch -D "$NAME" >/dev/null 2>&1 || true
-  ok "已移除 $p"
+  ok "removed $p"
 }
 
 case "${1:-ls}" in
@@ -89,6 +89,6 @@ case "${1:-ls}" in
   ls|list) shift; parse "$@"; cmd_list ;;
   path) shift; parse "$@"; cmd_path ;;
   rm|done) shift; parse "$@"; cmd_rm ;;
-  -h|--help|help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) printf 'zjt wt: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+  -h|--help|help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt wt: unknown action %s\n' "$1" >&2; exit 2 ;;
 esac

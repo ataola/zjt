@@ -91,7 +91,7 @@ zjt_event() { # <kind> [agent] [parent] [task] [scope] [note]
     >>"$d/$(date -u +%Y-%m).tsv"
 }
 
-# 折叠出每个 agent 的最新状态：agent<TAB>state<TAB>ts<TAB>task<TAB>note
+# Fold the latest state per agent: agent<TAB>state<TAB>ts<TAB>task<TAB>note
 zjt_registry() {
   local d
   d=$(zjt_events_dir)
@@ -101,7 +101,7 @@ zjt_registry() {
     END { for (k in a) printf "%s\t%s\t%s\t%s\t%s\n", k, a[k], ts[k], task[k], note[k] }' | sort
 }
 
-# ---- 适配器查找 -------------------------------------------------------------
+# ---- adapter lookup ---------------------------------------------------------
 
 zjt_adapter_file() { # <name>
   local n="$1" f
@@ -117,12 +117,12 @@ zjt_adapter_get() { # <name> <key>
   kv_get "$f" "$2"
 }
 
-# ---- 输出 -------------------------------------------------------------------
+# ---- output -----------------------------------------------------------------
 
-# JSON 字符串转义（v0.2+ 的 --json）。不引入 jq，值只做最小转义。
+# Minimal JSON string escaping for --json; no jq dependency.
 json_str() { printf '%s' "$1" | tr -d '\n\r' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
 json_field() { printf '"%s":"%s"' "$1" "$(json_str "$2")"; }
-json_num() { # <value>；空值输出 null
+json_num() { # <value>; empty becomes null
   if [ -n "${1:-}" ]; then printf '%s' "$1"; else printf 'null'; fi
 }
 

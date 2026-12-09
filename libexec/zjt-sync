@@ -1,29 +1,29 @@
 #!/usr/bin/env bash
-# zjt sync — 事件仓同步：两台机器通过 git 交换事件与任务
+# zjt sync — event repository sync: two machines exchange events and tasks via git
 #
-# 用法:
-#   zjt sync init --local            本机先建仓（单机够用）
-#   zjt sync init <远端URL>          建仓并绑定远端
-#   zjt sync status                 分支 / 脏文件 / 领先落后
-#   zjt sync pull                   拉（--rebase，绝不做 merge 节点）
-#   zjt sync push                   提交本地事件并推
+# Usage:
+#   zjt sync init --local          create the repo locally (single machine is fine)
+#   zjt sync init <remote-url>     create and attach a remote
+#   zjt sync status                branch / dirty files / ahead-behind
+#   zjt sync pull                  pull with --rebase (never creates merge commits)
+#   zjt sync push                  commit local events and push
 #
-# 设计:
-#   每节点只写 events/<自己的 id>/*.tsv，所以两端永不同文件，
-#   rebase 不会冲突；tasks/ 与 checkpoints/ 由单写者维护。
+# Design:
+#   Each node writes only events/<its own id>/*.tsv, so the two sides never touch
+#   the same file and rebase cannot conflict. tasks/ and checkpoints/ have one writer.
 set -uo pipefail
-: "${ZJT_ROOT:?请通过 zjt 调用}"
+: "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 zjt_require_node
 
 SD=$(zjt_sync_dir)
-need_git() { zjt_have git || { printf 'zjt sync: 需要 git\n' >&2; exit 1; }; }
+need_git() { zjt_have git || { printf 'zjt sync: git is required\n' >&2; exit 1; }; }
 
 write_ignore() {
   local f="$SD/.gitignore"
   [ -f "$f" ] && return 0
   cat >"$f" <<'EOF'
-# 状态日志不进仓
+# runtime logs never go into the repository
 *.log
 EOF
 }
@@ -34,21 +34,21 @@ cmd_init() {
   need_git
   mkdir -p "$SD"
   if [ -d "$SD/.git" ]; then
-    warn "事件仓已存在：$SD"
+    warn "event repository already exists: $SD"
   else
     git -C "$SD" init -q
     write_ignore
     mkdir -p "$SD/events/$(zjt_node_id)" "$SD/tasks" "$SD/checkpoints"
     git -C "$SD" add -A
-    git -C "$SD" -c user.name="zjt" -c user.email="zjt@localhost" commit -q -m "init: 事件仓" || true
-    ok "事件仓建立 $SD"
+    git -C "$SD" -c user.name="zjt" -c user.email="zjt@localhost" commit -q -m "init: event repository" || true
+    ok "event repository created: $SD"
   fi
   case "${1:-}" in
     ""|--local) ;;
     *)
       git -C "$SD" remote remove origin 2>/dev/null || true
       git -C "$SD" remote add origin "$1"
-      ok "远端 $1"
+      ok "remote: $1"
       git -C "$SD" push -u origin HEAD 2>&1 | tail -2
       ;;
   esac
@@ -61,7 +61,7 @@ cmd_status() {
     if [ "$json" -eq 1 ]; then
       printf '{"initialized":false,"repo":"%s"}\n' "$(json_str "$SD")"
     else
-      dim "事件仓未初始化（zjt sync init --local）"
+      dim "event repository not initialised (zjt sync init --local)"
     fi
     return 0
   fi
@@ -83,28 +83,28 @@ cmd_status() {
       "$(printf '"events":%s' "$(json_num "$events")")"
     return 0
   fi
-  printf '仓: %s\n' "$SD"
-  printf '分支: %s\n' "$branch"
-  printf '远端: %s\n' "${remote:-（无）}"
-  [ "$dirty" -eq 0 ] && ok "工作区干净" || warn "$dirty 个未提交改动"
-  [ -n "$behind" ] && printf '落后/领先: %s/%s\n' "$behind" "${ahead:-0}"
-  printf '事件文件: %s 个\n' "$events"
+  printf 'repo:   %s\n' "$SD"
+  printf 'branch: %s\n' "$branch"
+  printf 'remote: %s\n' "${remote:-(none)}"
+  [ "$dirty" -eq 0 ] && ok "working tree clean" || warn "$dirty uncommitted change(s)"
+  [ -n "$behind" ] && printf 'behind/ahead: %s/%s\n' "$behind" "${ahead:-0}"
+  printf 'event files: %s\n' "$events"
 }
 
 cmd_pull() {
   need_git
-  [ -d "$SD/.git" ] || { dim "事件仓未初始化"; return 0; }
-  # 定时器会在没配远端时跑：这种情况按「无事可做」处理，不制造假失败
-  git -C "$SD" remote get-url origin >/dev/null 2>&1 || { dim "未配置远端，跳过 pull"; return 0; }
+  [ -d "$SD/.git" ] || { dim "event repository not initialised"; return 0; }
+  # Timers run this with no remote configured; treat that as "nothing to do".
+  git -C "$SD" remote get-url origin >/dev/null 2>&1 || { dim "no remote configured, skipping pull"; return 0; }
   git -C "$SD" pull --rebase --autostash || return $?
-  ok "已拉取"
+  ok "pulled"
 }
 
 cmd_push() {
   need_git
-  [ -d "$SD/.git" ] || { dim "事件仓未初始化"; return 0; }
+  [ -d "$SD/.git" ] || { dim "event repository not initialised"; return 0; }
   git -C "$SD" remote get-url origin >/dev/null 2>&1 || {
-    printf 'zjt sync push: 没配远端（zjt sync init <URL>）\n' >&2
+    printf 'zjt sync push: no remote configured (zjt sync init <url>)\n' >&2
     return 1
   }
   if [ -n "$(git -C "$SD" status --porcelain 2>/dev/null)" ]; then
@@ -113,7 +113,7 @@ cmd_push() {
       commit -q -m "events: $(zjt_node_name) $(now_iso)" || true
   fi
   git -C "$SD" push -q || return $?
-  ok "已推送"
+  ok "pushed"
 }
 
 case "${1:-status}" in
@@ -121,6 +121,6 @@ case "${1:-status}" in
   status) shift; cmd_status "$@" ;;
   pull) shift; cmd_pull "$@" ;;
   push) shift; cmd_push "$@" ;;
-  -h|--help|help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) printf 'zjt sync: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+  -h|--help|help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt sync: unknown action %s\n' "$1" >&2; exit 2 ;;
 esac

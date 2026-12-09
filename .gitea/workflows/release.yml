@@ -38,8 +38,8 @@ jobs:
                       f=(c.get("commit",{}).get("message","") or "").splitlines()
                       if f: notes.append("- "+f[0])
               except Exception: pass
-          body="\n".join(notes) if notes else "初始发布"
-          if prev: body="自 %s 的变更：\n%s" % (prev, body)
+          body="\n".join(notes) if notes else "Initial release"
+          if prev: body="Changes since %s:\n%s" % (prev, body)
           payload={"tag_name":tag,"name":tag,"body":body,"draft":False,"prerelease":"-" in tag.lstrip("v")}
           raw,code=req("/repos/%s/releases" % repo, "POST", payload)
           if code not in (200,201):

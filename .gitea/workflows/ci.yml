@@ -8,8 +8,8 @@ jobs:
   shell:
     runs-on: nas-deploy
     steps:
-      # 不用 actions/checkout：host 模式 runner 的 PATH 里没有 node，
-      # 所有 JS action 都会报 "Cannot find: node in PATH"。
+      # Do not use actions/checkout: the host-mode runner has no node in PATH,
+      # every JS action fails with "Cannot find: node in PATH".
       - name: checkout
         env:
           TOKEN: ${{ github.token }}

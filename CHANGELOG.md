@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- CLI help and messages for `zjt` (entry), `init`, `doctor`, `agent`, `task` and `lease` are now English. The remaining commands are tracked in #15.
+- All CLI help and messages are now English (entry point, every subcommand, installer and the test suite).
 
 ### Added
 

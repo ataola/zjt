@@ -1,24 +1,24 @@
 #!/usr/bin/env bash
-# zjt rpc — 跨机调用：k=v 行协议，走 ssh 的 stdin/stdout
+# zjt rpc — cross-machine calls: a k=v line protocol over ssh stdin/stdout
 #
-# 用法:
-#   zjt rpc call <peer>        把 stdin 的 k=v 发给对端，打印对端回执
-#   zjt rpc serve              对端侧入口（一般不手敲；被 ssh 调起）
+# Usage:
+#   zjt rpc call <peer>        send stdin k=v to the peer, print its reply
+#   zjt rpc serve              peer-side entry (normally invoked by ssh)
 #
-# 协议（v0.1）:
-#   请求: 每行 key=value，第一行必须是 op=...
-#   回执: 每行 key=value，第一行 ok=1 / ok=0
+# Protocol (v1):
+#   request: one key=value per line, first line must be op=...
+#   reply:   one key=value per line, first line ok=1 / ok=0
 #
-# 加固建议：对端 authorized_keys 写
+# Hardening: on the peer, restrict the key in authorized_keys:
 #   command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 ...
-# 这样这把 key 只能调 rpc，拿不到 shell。
+# The key can then only call rpc and cannot get a shell.
 set -uo pipefail
-: "${ZJT_ROOT:?请通过 zjt 调用}"
+: "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 
 peer_target() { kv_get "$(zjt_node_file)" "peer.$1" 2>/dev/null || true; }
 
-# 从 stdin 读 k=v 到临时文件
+# Read k=v from stdin into a temporary file
 read_req() {
   REQ=$(mktemp "${TMPDIR:-/tmp}/zjt-rpc.XXXXXX") || exit 1
   trap 'rm -f "$REQ"' EXIT
@@ -79,11 +79,11 @@ serve_one() {
       kv_set "$f" state queued
       kv_set "$f" created "$(now_iso)"
       reply ok=1 "id=$id" "node=$(zjt_node_name)"
-      # 派单后立刻在本地跑一遍（v0.1 同步执行；结果进 tasks/<id>.log）
+      # Run it locally right after dispatch (synchronous in v1; output in tasks/<id>.log)
       "$ZJT_ROOT/libexec/zjt-task" send "$id" >/dev/null 2>&1 || true
       ;;
     *)
-      reply ok=0 "error=未知 op: ${op:-（空）}"
+      reply ok=0 "error=unknown op: ${op:-(empty)}"
       ;;
   esac
 }
@@ -95,7 +95,7 @@ case "${1:-}" in
     ;;
   call)
     peer="${2:-}"
-    [ -n "$peer" ] || { printf 'zjt rpc call: 需要 peer\n' >&2; exit 2; }
+    [ -n "$peer" ] || { printf 'zjt rpc call: peer is required\n' >&2; exit 2; }
     tgt=$(peer_target "$peer")
     if [ -z "$tgt" ]; then
       if [ "$peer" = "$(zjt_node_name 2>/dev/null)" ] || [ "$peer" = "$(zjt_node_id 2>/dev/null)" ] \
@@ -103,16 +103,16 @@ case "${1:-}" in
         cat | "$0" serve
         exit $?
       fi
-      printf 'zjt rpc: 没有配 peer.%s\n' "$peer" >&2
+      printf 'zjt rpc: peer.%s is not configured\n' "$peer" >&2
       exit 1
     fi
     cat | ssh -o BatchMode=yes -o ConnectTimeout=5 "$tgt" 'zjt rpc serve'
     ;;
   -h|--help|help|"")
-    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
     ;;
   *)
-    printf 'zjt rpc: 未知动作 %s\n' "$1" >&2
+    printf 'zjt rpc: unknown action %s\n' "$1" >&2
     exit 2
     ;;
 esac
