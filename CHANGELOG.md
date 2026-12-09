@@ -7,15 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-09
+
 ### Changed
 
-- All CLI help and messages are now English (entry point, every subcommand, installer and the test suite).
+- All CLI help and messages are now English (entry point, every subcommand, installer and the test suite). Code comments are English too.
+- README hero rewritten around "The Swiss Army knife for AI-era workflows", with `What it is not` to state the boundaries.
 
 ### Added
 
-- CLI banner: an ASCII wordmark plus tagline on bare `zjt` (when not already inside tmux) and on `zjt --help`. It is shown only on a TTY; `NO_COLOR=1` or `ZJT_NO_BANNER=1` turns it off. Piped output stays clean.
 - `zjt digest`: read-only inventory, search and markdown report across local AI session logs (`list` / `search` / `report`); needs Python 3.
-- Container image: `Dockerfile` (Alpine, with bash, git, ssh, tmux, screen) using a single `/data` volume for config, state and data; example `docker-compose.example.yml`.
+- CLI banner: an ASCII wordmark plus tagline on bare `zjt` (when not already inside tmux) and on `zjt --help`. It is shown only on a TTY; `NO_COLOR=1` or `ZJT_NO_BANNER=1` turns it off. Piped output stays clean.
+- Container image: `Dockerfile` (Alpine, with bash, git, ssh, tmux, screen, jq and python3) using a single `/data` volume for config, state and data; example `docker-compose.example.yml`.
 
 ## [0.3.0] - 2026-12-09
 
@@ -62,7 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wt`: worktree isolation.
 - `tests/run.sh`: full flow in a temporary HOME, never touching real configuration.
 
-[Unreleased]: https://github.com/ataola/zjt/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/ataola/zjt/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/ataola/zjt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ataola/zjt/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/ataola/zjt/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/ataola/zjt/compare/v0.1.0...v0.2.0
