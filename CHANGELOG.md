@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- `docs/architecture.svg` and `docs/demo-preview.svg`: how nodes connect, and a terminal preview of the demo.
+- `scripts/demo.sh` plus `docs/demo.cast`: a real end-to-end run in a throwaway sandbox (`asciinema play docs/demo.cast`).
 - `docs/ROADMAP.md`: positioning (substrate, not framework), principles, permanent non-goals and the v0.5–v1.0 plan.
 - `docs/PUBLISHING.md`: the manual gate before publishing on GitHub, and `.github/workflows/ci.yml` for the mirror.
 

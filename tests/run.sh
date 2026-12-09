@@ -166,6 +166,12 @@ else
   printf 'skip python3 missing, digest tests skipped\n'
 fi
 
+printf '\n== demo ==\n'
+out=$(bash "$root/scripts/demo.sh" 2>&1)
+rc=$?
+[ "$rc" -eq 0 ] && { pass=$((pass+1)); printf 'ok   demo exits 0\n'; } || { fail=$((fail+1)); printf 'FAIL demo rc=%s\n' "$rc"; }
+case "$out" in *"hello from zjt"*) pass=$((pass+1)); printf 'ok   demo ran a task\n';; *) fail=$((fail+1)); printf 'FAIL demo did not run the task\n';; esac
+
 printf '\n== unknown command ==\n'
 check_fail "unknown subcommand fails" "$Z" nosuchcmd
 

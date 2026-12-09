@@ -21,6 +21,8 @@ AI CLI를 두 개 이상 쓰면 어느 머신에서든 같은 세 가지 문제�
 
 의도적으로 심심하게 만들었습니다. 디스패처 하나, 서브커맨드당 파일 하나, 상태는 평문. 데몬도 데이터베이스도 계정도 없습니다.
 
+<p align="center"><img src="docs/architecture.svg" alt="two nodes connected by ssh rpc and a git event repository" width="820"></p>
+
 ## 이것이 아닌 것
 
 - **모델도 프록시도 아닙니다.** zjt는 CLI를 실행·조정할 뿐 모델을 호출하지 않습니다.
@@ -71,6 +73,8 @@ zjt task send <task-id>               # 로컬 또는 원격으로 전달
 zjt ckpt new "로그인 개편"              # 다음 세션용 체크포인트
 zjt gate                              # 무거운 작업을 시작해도 되는지
 ```
+
+녹화로 보려면: `asciinema play docs/demo.cast`(미리보기: [`docs/demo-preview.svg`](docs/demo-preview.svg)).
 
 ## 두 대 구성
 

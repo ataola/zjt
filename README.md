@@ -21,6 +21,8 @@ If you run more than one AI CLI, you end up with the same three problems on ever
 
 It is deliberately boring: one dispatcher, one file per subcommand, plain text state, no daemon, no database, no account.
 
+<p align="center"><img src="docs/architecture.svg" alt="two nodes connected by ssh rpc and a git event repository" width="820"></p>
+
 ## What it is not
 
 - **Not a model or a proxy.** zjt launches and coordinates CLIs; it never calls a model itself.
@@ -71,6 +73,8 @@ zjt task send <task-id>               # local or remote dispatch
 zjt ckpt new "auth refactor"          # checkpoint for the next session
 zjt gate                              # is it safe to start heavy work?
 ```
+
+Prefer a recording? `asciinema play docs/demo.cast` (preview: [`docs/demo-preview.svg`](docs/demo-preview.svg)).
 
 ## Two machines
 

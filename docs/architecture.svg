@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520" role="img" aria-labelledby="title desc">
+  <title id="title">How zjt connects machines</title>
+  <desc id="desc">Two nodes run their own AI CLIs. They exchange synchronous calls over ssh (zjt rpc) and asynchronous state through a git event repository. Leases are advisory.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; }
+      .muted { fill: #57606a; }
+      .label { font-size: 11px; letter-spacing: .04em; }
+    </style>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#57606a"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="900" height="520" fill="#ffffff"/>
+
+  <!-- left node -->
+  <rect x="24" y="64" width="250" height="300" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+  <text x="42" y="92" class="muted label">NODE</text>
+  <text x="42" y="118" font-size="19" font-weight="600" fill="#1f2328">laptop</text>
+  <text x="42" y="140" font-size="12" class="muted">session: tmux / screen</text>
+
+  <rect x="42" y="158" width="102" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="58" y="179" font-size="13" fill="#0969da">Claude</text>
+  <rect x="152" y="158" width="102" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="168" y="179" font-size="13" fill="#0969da">Codex</text>
+  <rect x="42" y="198" width="102" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="58" y="219" font-size="13" fill="#0969da">OpenCode</text>
+  <rect x="152" y="198" width="102" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="168" y="219" font-size="13" fill="#0969da">Pi</text>
+
+  <text x="42" y="262" font-size="12" fill="#1f2328"><tspan class="mono">adapters/*.conf</tspan></text>
+  <text x="42" y="284" font-size="12" class="muted">config · state · data</text>
+  <text x="42" y="322" font-size="11.5" class="muted"><tspan class="mono">zjt layout · agent · task · lease</tspan></text>
+
+  <!-- right node -->
+  <rect x="626" y="64" width="250" height="300" rx="12" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+  <text x="644" y="92" class="muted label">NODE</text>
+  <text x="644" y="118" font-size="19" font-weight="600" fill="#1f2328">server</text>
+  <text x="644" y="140" font-size="12" class="muted">session: tmux / screen</text>
+
+  <rect x="644" y="158" width="102" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="660" y="179" font-size="13" fill="#0969da">Claude</text>
+  <rect x="754" y="158" width="102" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="770" y="179" font-size="13" fill="#0969da">Codex</text>
+  <rect x="644" y="198" width="102" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="660" y="219" font-size="13" fill="#0969da">OpenCode</text>
+  <rect x="754" y="198" width="102" height="32" rx="7" fill="#ddf4ff" stroke="#54aeff"/>
+  <text x="770" y="219" font-size="13" fill="#0969da">Pi</text>
+
+  <text x="644" y="262" font-size="12" fill="#1f2328"><tspan class="mono">adapters/*.conf</tspan></text>
+  <text x="644" y="284" font-size="12" class="muted">config · state · data</text>
+  <text x="644" y="322" font-size="11.5" class="muted"><tspan class="mono">zjt layout · agent · task · lease</tspan></text>
+
+  <!-- ssh channel -->
+  <rect x="318" y="96" width="264" height="112" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+  <text x="336" y="122" font-size="13" font-weight="600" fill="#1f2328">ssh</text>
+  <text x="372" y="122" font-size="12" class="muted">synchronous</text>
+  <text x="336" y="146" font-size="12.5" fill="#0969da"><tspan class="mono">zjt rpc serve</tspan></text>
+  <text x="336" y="170" font-size="12" fill="#1f2328"><tspan class="mono">lease.take · status</tspan></text>
+  <text x="336" y="191" font-size="12" fill="#1f2328"><tspan class="mono">task.dispatch</tspan></text>
+
+  <line x1="278" y1="152" x2="314" y2="152" stroke="#57606a" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <line x1="586" y1="152" x2="622" y2="152" stroke="#57606a" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+
+  <!-- git repo -->
+  <rect x="300" y="280" width="300" height="124" rx="10" fill="#fff8c5" stroke="#d4a72c" stroke-width="1.5"/>
+  <text x="318" y="306" font-size="13" font-weight="600" fill="#7d4e00">git event repository</text>
+  <text x="318" y="330" font-size="12" fill="#7d4e00"><tspan class="mono">events/&lt;node-id&gt;/*.tsv</tspan></text>
+  <text x="318" y="352" font-size="12" fill="#7d4e00"><tspan class="mono">tasks/ · checkpoints/</tspan></text>
+  <text x="318" y="376" font-size="11" fill="#7d4e00">pull --rebase · one writer per file</text>
+
+  <line x1="300" y1="336" x2="278" y2="336" stroke="#57606a" stroke-width="1.4" stroke-dasharray="5 4" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <line x1="600" y1="336" x2="622" y2="336" stroke="#57606a" stroke-width="1.4" stroke-dasharray="5 4" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+
+  <!-- legend and note -->
+  <line x1="42" y1="420" x2="86" y2="420" stroke="#57606a" stroke-width="1.6" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="96" y="424" font-size="12" class="muted">ssh rpc (synchronous)</text>
+  <line x1="42" y1="446" x2="86" y2="446" stroke="#57606a" stroke-width="1.4" stroke-dasharray="5 4" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="96" y="450" font-size="12" class="muted">git (asynchronous)</text>
+
+  <text x="42" y="492" font-size="12" fill="#9a6700">leases are advisory: worktrees and file permissions are what actually enforce writes.</text>
+  <text x="626" y="492" font-size="11.5" class="muted">same commands, local or remote</text>
+</svg>

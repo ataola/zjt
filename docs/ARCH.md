@@ -4,6 +4,12 @@
 
 **English** | [简体中文](zh-CN/ARCH.md) | [日本語](ja/ARCH.md) | [한국어](ko/ARCH.md)
 
+![How zjt connects machines](architecture.svg)
+
+Two nodes run their own CLIs. Synchronous calls (lease, status, dispatch) go over ssh;
+asynchronous state (events, tasks, checkpoints) goes through a git repository.
+Leases are advisory; worktrees and file permissions enforce writes.
+
 ## Layers
 
 ```

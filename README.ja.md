@@ -21,6 +21,8 @@ AI CLI を 2 つ以上使うと、どのマシンでも同じ 3 つの問題が�
 
 意図的に地味に作っています。ディスパッチャが 1 つ、サブコマンドごとに 1 ファイル、状態はプレーンテキスト。デーモンもデータベースもアカウントもありません。
 
+<p align="center"><img src="docs/architecture.svg" alt="two nodes connected by ssh rpc and a git event repository" width="820"></p>
+
 ## これは何ではないか
 
 - **モデルでも中継でもありません。** zjt は CLI の起動と調整だけを行い、モデルを呼びません。
@@ -71,6 +73,8 @@ zjt task send <task-id>               # ローカルまたはリモートへ配�
 zjt ckpt new "ログイン改修"             # 次のセッション用チェックポイント
 zjt gate                              # 重い処理を始めてよいか
 ```
+
+動画で見たい場合: `asciinema play docs/demo.cast`（プレビュー: [`docs/demo-preview.svg`](docs/demo-preview.svg)）。
 
 ## 2 台構成
 

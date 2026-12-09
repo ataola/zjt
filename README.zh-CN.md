@@ -21,6 +21,8 @@
 
 它刻意做得很薄：一个分派器，一个子命令一个文件，状态是纯文本，没有守护进程、没有数据库、不需要账号。
 
+<p align="center"><img src="docs/architecture.svg" alt="two nodes connected by ssh rpc and a git event repository" width="820"></p>
+
 ## 它不是什么
 
 - **不是模型，也不是中转。** zjt 只负责启动和协调 CLI，自己从不调用模型。
@@ -71,6 +73,8 @@ zjt task send <单号>                   # 本地或远端派发
 zjt ckpt new "登录改造"                # 给下个会话留断点
 zjt gate                              # 现在能不能起重活
 ```
+
+想先看效果：`asciinema play docs/demo.cast`（预览图 [`docs/demo-preview.svg`](docs/demo-preview.svg)）。
 
 ## 双机
 
