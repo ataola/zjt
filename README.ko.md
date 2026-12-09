@@ -1,8 +1,17 @@
 <p align="center"><img src="assets/logo.png" width="120" alt="zjt logo"></p>
 
-# zjt
+<h1 align="center">zjt</h1>
 
-여러 AI CLI를 위한 단일 진입점입니다. 하나의 tmux 세션에서 여러 AI를 실행하고, 상태는 머신을 넘어 따라오며, 같은 범위를 두 에이전트가 동시에 수정하지 않도록 권고형 쓰기 임대를 제공합니다.
+<p align="center"><strong>AI 시대의 스위스 아미 나이프.</strong></p>
+
+<p align="center">여러 AI CLI를 하나의 진입점으로. 하나의 tmux 세션, 머신을 넘어 따라오는 상태, 스코프별 쓰기 임대를 통해 두 에이전트가 같은 곳을 동시에 편집하지 않습니다.</p>
+
+<p align="center">
+  <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue">
+  <img alt="bash 3.2+" src="https://img.shields.io/badge/bash-3.2%2B-4EAA25">
+  <img alt="platforms: Linux, macOS, NAS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20NAS-lightgrey">
+  <img alt="docs: EN, ZH, JA, KO" src="https://img.shields.io/badge/docs-EN%20%7C%20ZH%20%7C%20JA%20%7C%20KO-orange">
+</p>
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | **한국어**
 
@@ -11,6 +20,12 @@
 AI CLI를 두 개 이상 쓰면 어느 머신에서든 같은 세 가지 문제가 생깁니다. 레이아웃을 손으로 짜야 하고, 다른 에이전트가 무엇을 하는지 모르며, 새 머신으로 옮기면 전부 다시 만들어야 합니다. zjt는 이 세 가지만 해결하는 얇은 계층입니다.
 
 의도적으로 심심하게 만들었습니다. 디스패처 하나, 서브커맨드당 파일 하나, 상태는 평문. 데몬도 데이터베이스도 계정도 없습니다.
+
+## 이것이 아닌 것
+
+- **모델도 프록시도 아닙니다.** zjt는 CLI를 실행·조정할 뿐 모델을 호출하지 않습니다.
+- **스케줄러 데몬이 아닙니다.** 상주 서비스도, 데이터베이스도, 큐도 없습니다.
+- **강제 잠금이 아닙니다.** 임대는 권고형이며 실제 경계는 워크트리와 파일 권한입니다.
 
 ## 기능
 

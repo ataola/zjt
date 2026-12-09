@@ -1,8 +1,17 @@
 <p align="center"><img src="assets/logo.png" width="120" alt="zjt logo"></p>
 
-# zjt
+<h1 align="center">zjt</h1>
 
-A single entry point for multi-AI workflows: one tmux session for several AI CLIs, state that follows you across machines, and advisory write leases so two agents do not edit the same scope at the same time.
+<p align="center"><strong>The Swiss Army knife for AI-era workflows.</strong></p>
+
+<p align="center">One entry point for many AI CLIs: one tmux session, state that follows you across machines, and advisory write leases so two agents do not edit the same scope at the same time.</p>
+
+<p align="center">
+  <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue">
+  <img alt="bash 3.2+" src="https://img.shields.io/badge/bash-3.2%2B-4EAA25">
+  <img alt="platforms: Linux, macOS, NAS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20NAS-lightgrey">
+  <img alt="docs: EN, ZH, JA, KO" src="https://img.shields.io/badge/docs-EN%20%7C%20ZH%20%7C%20JA%20%7C%20KO-orange">
+</p>
 
 **English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -11,6 +20,12 @@ A single entry point for multi-AI workflows: one tmux session for several AI CLI
 If you run more than one AI CLI, you end up with the same three problems on every machine: the layout is hand-written, nobody knows what the other agent is doing, and moving to a new box means rebuilding everything. zjt is the thin layer that fixes those three and nothing else.
 
 It is deliberately boring: one dispatcher, one file per subcommand, plain text state, no daemon, no database, no account.
+
+## What it is not
+
+- **Not a model or a proxy.** zjt launches and coordinates CLIs; it never calls a model itself.
+- **Not a scheduler daemon.** No service, no database, no queue server.
+- **Not an enforced lock.** Leases are advisory; worktrees and file permissions are the real boundary.
 
 ## Features
 

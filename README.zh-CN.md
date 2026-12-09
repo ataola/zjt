@@ -1,8 +1,17 @@
 <p align="center"><img src="assets/logo.png" width="120" alt="zjt logo"></p>
 
-# zjt
+<h1 align="center">zjt</h1>
 
-多 AI 工作流的统一入口：一个 tmux 会话装下多个 AI CLI，状态跟着你跨机器走，写路权按 scope 约定分配，避免两个 agent 同时改同一处。
+<p align="center"><strong>AI 时代的瑞士军刀。</strong></p>
+
+<p align="center">一个入口装下多个 AI CLI：一个 tmux 会话、跨机器跟随你的状态、按 scope 的写路权，让两个 agent 不同时改同一处。</p>
+
+<p align="center">
+  <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue">
+  <img alt="bash 3.2+" src="https://img.shields.io/badge/bash-3.2%2B-4EAA25">
+  <img alt="platforms: Linux, macOS, NAS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20NAS-lightgrey">
+  <img alt="docs: EN, ZH, JA, KO" src="https://img.shields.io/badge/docs-EN%20%7C%20ZH%20%7C%20JA%20%7C%20KO-orange">
+</p>
 
 [English](README.md) | **简体中文** | [日本語](README.ja.md) | [한국어](README.ko.md)
 
@@ -11,6 +20,12 @@
 同时用多个 AI CLI 时，每台机器都会遇到同样三个问题：布局靠手写、不知道另一个 agent 在干什么、换台机器要重建一遍。zjt 只解决这三件事，不做别的。
 
 它刻意做得很薄：一个分派器，一个子命令一个文件，状态是纯文本，没有守护进程、没有数据库、不需要账号。
+
+## 它不是什么
+
+- **不是模型，也不是中转。** zjt 只负责启动和协调 CLI，自己从不调用模型。
+- **不是调度守护进程。** 没有常驻服务、没有数据库、没有队列。
+- **不是强制锁。** 租约是约定；真正的边界是工作树与文件权限。
 
 ## 特性
 

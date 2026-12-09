@@ -1,8 +1,17 @@
 <p align="center"><img src="assets/logo.png" width="120" alt="zjt logo"></p>
 
-# zjt
+<h1 align="center">zjt</h1>
 
-複数の AI CLI をまとめるための単一エントリポイントです。1 つの tmux セッションで複数の AI を動かし、状態はマシンをまたいで共有し、同じ範囲を 2 つのエージェントが同時に編集しないよう助言的な書き込みリースを提供します。
+<p align="center"><strong>AI 時代のスイスアーミーナイフ。</strong></p>
+
+<p align="center">複数の AI CLI を 1 つの入口に。1 つの tmux セッション、マシンをまたぐ状態、スコープ単位の書き込みリースで、2 つのエージェントが同じ場所を同時に編集しません。</p>
+
+<p align="center">
+  <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue">
+  <img alt="bash 3.2+" src="https://img.shields.io/badge/bash-3.2%2B-4EAA25">
+  <img alt="platforms: Linux, macOS, NAS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20NAS-lightgrey">
+  <img alt="docs: EN, ZH, JA, KO" src="https://img.shields.io/badge/docs-EN%20%7C%20ZH%20%7C%20JA%20%7C%20KO-orange">
+</p>
 
 [English](README.md) | [简体中文](README.zh-CN.md) | **日本語** | [한국어](README.ko.md)
 
@@ -11,6 +20,12 @@
 AI CLI を 2 つ以上使うと、どのマシンでも同じ 3 つの問題が起きます。レイアウトが手書きになる、別のエージェントが何をしているか分からない、新しいマシンへ移ると全部作り直しになる。zjt はこの 3 つだけを解く薄い層です。
 
 意図的に地味に作っています。ディスパッチャが 1 つ、サブコマンドごとに 1 ファイル、状態はプレーンテキスト。デーモンもデータベースもアカウントもありません。
+
+## これは何ではないか
+
+- **モデルでも中継でもありません。** zjt は CLI の起動と調整だけを行い、モデルを呼びません。
+- **スケジューラのデーモンではありません。** 常駐サービスもデータベースもキューもありません。
+- **強制ロックではありません。** リースは助言的で、実際の境界はワークツリーとファイル権限です。
 
 ## 機能
 
