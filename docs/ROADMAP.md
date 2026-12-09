@@ -57,8 +57,8 @@ Goal: integrations without turning the core into a platform.
 - [ ] Container image published to a registry (GHCR) on tags.
 - [x] Optional read-only dashboard as an **extension**: static HTML generated
       from the event repository, never part of the core (`extensions/dashboard/`).
-- [ ] Research: how zjt should relate to MCP and A2A — dispatch to MCP tools, or
-      expose tasks to another agent runtime. A written recommendation, not code.
+- [x] Research: how zjt should relate to MCP and A2A — see `docs/INTEROP.md`
+      (read-only MCP server as an extension is the only candidate; no A2A in core).
 
 ## v1.0 — Freeze the contract
 

@@ -13,5 +13,6 @@ English is the source of truth. Translations live under `docs/<lang>/`.
 | Publishing (English) | [PUBLISHING](PUBLISHING.md) | — | — | — |
 | Roadmap (English) | [ROADMAP](ROADMAP.md) | — | — | — |
 | Extensions (English) | [EXTENSIONS](EXTENSIONS.md) | — | — | — |
+| Interop: MCP/A2A (English) | [INTEROP](INTEROP.md) | — | — | — |
 
 Start with the [README](../README.md). If a translation disagrees with the English text, the English text wins.
