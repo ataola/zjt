@@ -21,6 +21,7 @@
 | `git` | 単一マシンのみ。`sync` 不可 |
 | `ssh` | 単一マシンのみ。`peer.*` と遠隔 `task send` 不可 |
 | cgroup | `doctor` が警告。リソース制限なし |
+| `python3` | `zjt digest` は使えません。他のコマンドは動作します |
 
 ## プラットフォーム別
 
@@ -114,7 +115,7 @@ docker run --rm -it \
   zjt:latest
 ```
 
-イメージには bash、git、ssh、tmux、screen、jq が入り、
+イメージには bash、git、ssh、tmux、screen、jq、python3 が入り、
 `ZJT_CONFIG_DIR=/data/config`、`ZJT_STATE_DIR=/data/state`、
 `ZJT_DATA_DIR=/data/data` を設定済みです。1 つのボリュームに 3 つを収めます。
 `docker-compose.example.yml` を参照してください。

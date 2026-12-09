@@ -8,7 +8,7 @@
 FROM alpine:3.20
 
 RUN apk add --no-cache \
-      bash coreutils git openssh-client tmux screen jq tzdata \
+      bash coreutils git openssh-client tmux screen jq python3 tzdata \
     && rm -rf /var/cache/apk/*
 
 WORKDIR /opt/zjt

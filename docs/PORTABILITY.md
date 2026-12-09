@@ -21,6 +21,7 @@
 | `git` | Single machine only; `sync` unavailable |
 | `ssh` | Single machine only; `peer.*` and remote `task send` unavailable |
 | cgroups | `doctor` warns; no resource limits |
+| `python3` | `zjt digest` unavailable; every other command still works |
 
 ## Platform checklist
 
@@ -114,7 +115,7 @@ docker run --rm -it \
   zjt:latest
 ```
 
-The image installs bash, git, ssh, tmux, screen and jq, and sets
+The image installs bash, git, ssh, tmux, screen, jq and python3, and sets
 `ZJT_CONFIG_DIR=/data/config`, `ZJT_STATE_DIR=/data/state`,
 `ZJT_DATA_DIR=/data/data`, so one volume holds all three.
 See `docker-compose.example.yml`.

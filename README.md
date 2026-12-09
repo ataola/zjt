@@ -39,6 +39,7 @@ It is deliberately boring: one dispatcher, one file per subcommand, plain text s
 - **Resource gate** – PSI-based green/yellow/red check, plus a `heavy` runner with cgroup limits.
 - **Worktrees** – one task, one isolated working tree.
 - **JSON output** – every listing command supports `--json`; `jq` is never required.
+- **Session digest** – read-only inventory and search across local AI session logs (optional, needs Python 3).
 
 ## Requirements
 
@@ -113,6 +114,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt wt` | Worktrees: `new`, `ls`, `path`, `rm` |
 | `zjt gate` | Resource pressure verdict (`--json`, `--quiet`) |
 | `zjt heavy` | Run a heavy command under limits |
+| `zjt digest` | Read-only session inventory and search (needs Python 3) |
 
 Exit codes: `0` success, `2` usage error, `3` denied by lease or red gate, `4` peer unreachable.
 

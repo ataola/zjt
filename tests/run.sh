@@ -127,6 +127,22 @@ out=$("$Z" --help)
 case "$out" in *"Usage"*) pass=$((pass+1)); printf 'ok   --help shows Usage\n';; *) fail=$((fail+1)); printf 'FAIL --help lacks Usage\n';; esac
 case "$out" in *"████"*) fail=$((fail+1)); printf 'FAIL non-tty must not print the banner\n';; *) pass=$((pass+1)); printf 'ok   no banner on non-tty\n';; esac
 
+printf '\n== digest ==\n'
+if command -v python3 >/dev/null 2>&1; then
+  fh="$tmp/fakehome"
+  mkdir -p "$fh/.claude/projects/p1"
+  printf '%s\n' '{"type":"user","message":{"role":"user","content":[{"type":"text","text":"hello digest needle"}]},"timestamp":"2026-12-09T00:00:00Z"}' >"$fh/.claude/projects/p1/s1.jsonl"
+  printf '%s\n' '{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"reply"}]},"timestamp":"2026-12-09T00:00:01Z"}' >>"$fh/.claude/projects/p1/s1.jsonl"
+  out=$(ZJT_DIGEST_HOME="$fh" "$Z" digest list)
+  case "$out" in *claude*) pass=$((pass+1)); printf 'ok   digest lists claude\n';; *) fail=$((fail+1)); printf 'FAIL digest did not list claude\n';; esac
+  out=$(ZJT_DIGEST_HOME="$fh" "$Z" digest search needle)
+  case "$out" in *needle*) pass=$((pass+1)); printf 'ok   digest search finds text\n';; *) fail=$((fail+1)); printf 'FAIL digest search missed\n';; esac
+  ZJT_DIGEST_HOME="$fh" "$Z" digest report --out "$tmp/digest.md" >/dev/null 2>&1
+  grep -q "Session digest" "$tmp/digest.md" 2>/dev/null && { pass=$((pass+1)); printf 'ok   digest report written\n'; } || { fail=$((fail+1)); printf 'FAIL digest report\n'; }
+else
+  printf 'skip python3 missing, digest tests skipped\n'
+fi
+
 printf '\n== unknown command ==\n'
 check_fail "unknown subcommand fails" "$Z" nosuchcmd
 

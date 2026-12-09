@@ -39,6 +39,7 @@
 - **资源闸门** —— 基于 PSI 的绿/黄/红判定，外加带 cgroup 限制的 `heavy` 运行器。
 - **工作树** —— 一任务一隔离目录。
 - **JSON 输出** —— 所有列表命令支持 `--json`，但从不强制依赖 `jq`。
+- **会话盘点** —— 只读扫描本地各 AI 会话，输出清单与检索（可选，需要 Python 3）。
 
 ## 环境要求
 
@@ -113,6 +114,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt wt` | 工作树：`new` `ls` `path` `rm` |
 | `zjt gate` | 资源判定（`--json` / `--quiet`） |
 | `zjt heavy` | 受限运行重活 |
+| `zjt digest` | 只读会话盘点与检索（需要 Python 3） |
 
 退出码：`0` 成功，`2` 参数错，`3` 被租约或红灯拒绝，`4` 远端不可达。
 

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# zjt digest — read-only inventory and search of local AI sessions
+#
+# Usage:
+#   zjt digest list [--limit N] [--since 7d] [--json]
+#   zjt digest search "<text>" [--since 7d] [--json]
+#   zjt digest report [--since 7d] [--out FILE]
+#
+# This optional command needs python3. It never writes to session files and
+# never calls a model; tool output and reasoning are ignored.
+set -uo pipefail
+: "${ZJT_ROOT:?invoke through zjt}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+
+if ! zjt_have python3; then
+  printf 'zjt digest: python3 is required for this optional command\n' >&2
+  exit 1
+fi
+
+exec python3 "$ZJT_ROOT/libexec/zjt-digest.py" "$@"

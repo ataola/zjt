@@ -21,6 +21,7 @@
 | `git` | 只能单机；`sync` 不可用 |
 | `ssh` | 只能单机；`peer.*` 与远端 `task send` 不可用 |
 | cgroup | `doctor` 提示；不做资源限制 |
+| `python3` | `zjt digest` 不可用；其余命令照常 |
 
 ## 平台清单
 
@@ -115,7 +116,7 @@ docker run --rm -it \
   zjt:latest
 ```
 
-镜像里装了 bash、git、ssh、tmux、screen、jq，并设好
+镜像里装了 bash、git、ssh、tmux、screen、jq、python3，并设好
 `ZJT_CONFIG_DIR=/data/config`、`ZJT_STATE_DIR=/data/state`、
 `ZJT_DATA_DIR=/data/data`，一个卷装下三者。见 `docker-compose.example.yml`。
 

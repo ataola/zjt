@@ -21,6 +21,7 @@
 | `git` | 단일 머신만. `sync` 불가 |
 | `ssh` | 단일 머신만. `peer.*`와 원격 `task send` 불가 |
 | cgroup | `doctor` 경고. 리소스 제한 없음 |
+| `python3` | `zjt digest` 사용 불가. 나머지 명령은 정상 |
 
 ## 플랫폼별
 
@@ -114,7 +115,7 @@ docker run --rm -it \
   zjt:latest
 ```
 
-이미지에는 bash, git, ssh, tmux, screen, jq가 들어 있고
+이미지에는 bash, git, ssh, tmux, screen, jq, python3가 들어 있고
 `ZJT_CONFIG_DIR=/data/config`, `ZJT_STATE_DIR=/data/state`,
 `ZJT_DATA_DIR=/data/data`가 설정되어 있어 볼륨 하나에 셋을 담습니다.
 `docker-compose.example.yml`을 참고하세요.

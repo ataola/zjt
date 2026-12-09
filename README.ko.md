@@ -39,6 +39,7 @@ AI CLI를 두 개 이상 쓰면 어느 머신에서든 같은 세 가지 문제�
 - **리소스 게이트** — PSI 기반 녹/황/적 판정과 cgroup 제한이 붙은 `heavy` 러너.
 - **워크트리** — 작업 하나에 작업 트리 하나.
 - **JSON 출력** — 모든 목록 명령이 `--json`을 지원하며 `jq`는 필수가 아닙니다.
+- **세션 인벤토리** — 로컬 AI 세션을 읽기 전용으로 목록화·검색(선택, Python 3 필요).
 
 ## 요구 사항
 
@@ -113,6 +114,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt wt` | 워크트리: `new` `ls` `path` `rm` |
 | `zjt gate` | 리소스 판정(`--json` / `--quiet`) |
 | `zjt heavy` | 제한 하에서 무거운 명령 실행 |
+| `zjt digest` | 읽기 전용 세션 목록·검색(Python 3 필요) |
 
 종료 코드: `0` 성공, `2` 인자 오류, `3` 임대 또는 적색 게이트로 거부, `4` 상대에 도달 불가.
 

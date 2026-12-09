@@ -84,6 +84,7 @@ Core commands:
   ckpt       checkpoints: new|list|show|done|lint (60-line budget)
   gate       resource pressure: can I start heavy work (PSI avg10)
   heavy      run a heavy command under limits: zjt heavy --mem 2G -- <cmd>
+  digest     read-only inventory/search of local AI sessions (needs python3)
 
 Directories (all overridable):
   config  $ZJT_CONFIG_DIR   ${XDG_CONFIG_HOME:-~/.config}/zjt
