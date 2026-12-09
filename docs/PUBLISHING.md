@@ -6,6 +6,11 @@ manual: publishing is a human decision, not an automated one.
 > The canonical copy lives on the internal server. Nothing here creates or
 > pushes to a public repository by itself.
 
+## Decision log
+
+- 2026-12-09: repository confirmed as `ataola/zjt`; metadata (description and
+  topics) approved; **publish date is still TBD**. No public push has happened.
+
 ## 1. Ready on this side
 
 - [ ] `bash tests/run.sh` passes locally (currently 46 checks).
