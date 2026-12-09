@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `extensions/dashboard/zjt-dashboard`: optional read-only HTML snapshot of events, tasks and leases (no server, no writes).
+
 ## [0.6.0] - 2026-12-09
 
 ### Added

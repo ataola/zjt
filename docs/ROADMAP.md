@@ -55,8 +55,8 @@ Goal: integrations without turning the core into a platform.
 
 - [ ] Homebrew tap (#16).
 - [ ] Container image published to a registry (GHCR) on tags.
-- [ ] Optional read-only dashboard as an **extension**: static HTML generated
-      from the event repository, never part of the core.
+- [x] Optional read-only dashboard as an **extension**: static HTML generated
+      from the event repository, never part of the core (`extensions/dashboard/`).
 - [ ] Research: how zjt should relate to MCP and A2A — dispatch to MCP tools, or
       expose tasks to another agent runtime. A written recommendation, not code.
 

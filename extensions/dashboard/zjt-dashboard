@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""zjt dashboard — generate a static, read-only HTML snapshot of the event repo.
+
+This is an optional extension, not part of the core. It reads the event log,
+task files and leases, and writes one self-contained HTML file. No server, no
+JavaScript, no authentication, no writes to the event repository.
+
+Install (optional):
+  ln -s "$(pwd)/extensions/dashboard/zjt-dashboard" ~/.config/zjt/libexec/zjt-dashboard
+
+Usage:
+  zjt dashboard [--out FILE]
+  zjt dashboard --out -        # print to stdout
+"""
+
+import argparse
+import datetime as dt
+import glob
+import html
+import os
+import sys
+
+HOME = os.path.expanduser("~")
+DATA = os.environ.get("ZJT_DATA_DIR") or os.path.join(HOME, ".local/share/zjt")
+STATE = os.environ.get("ZJT_STATE_DIR") or os.path.join(HOME, ".local/state/zjt")
+
+
+def read_kv(path):
+    out = {}
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                if "=" not in line or line.lstrip().startswith("#"):
+                    continue
+                k, v = line.split("=", 1)
+                out[k.strip()] = v.strip()
+    except OSError:
+        return {}
+    return out
+
+
+def fold_events():
+    """agent -> (state, ts, note) from events/**/*.tsv"""
+    base = os.path.join(DATA, "sync/events")
+    rows = {}
+    for path in glob.glob(os.path.join(base, "**", "*.tsv"), recursive=True):
+        try:
+            with open(path, encoding="utf-8", errors="replace") as fh:
+                for line in fh:
+                    parts = line.rstrip("\n").split("\t")
+                    if len(parts) < 7:
+                        continue
+                    ts, kind, agent, parent, task, scope, note = parts[:7]
+                    if agent:
+                        rows[agent] = (kind, ts, note or task)
+        except OSError:
+            continue
+    return rows
+
+
+def collect_tasks():
+    out = []
+    for path in glob.glob(os.path.join(DATA, "sync/tasks/*.task")):
+        kv = read_kv(path)
+        if kv:
+            out.append(kv)
+    out.sort(key=lambda t: t.get("created", ""), reverse=True)
+    return out
+
+
+def collect_leases():
+    out = []
+    now = int(dt.datetime.now().timestamp())
+    for path in glob.glob(os.path.join(STATE, "leases/*.lease")):
+        kv = read_kv(path)
+        if not kv:
+            continue
+        try:
+            kv["_left"] = int(kv.get("expiry", "0")) - now
+        except ValueError:
+            kv["_left"] = 0
+        out.append(kv)
+    out.sort(key=lambda x: x.get("scope", ""))
+    return out
+
+
+def esc(value):
+    return html.escape(str(value or ""), quote=True)
+
+
+def table(headers, rows):
+    if not rows:
+        return '<p class="empty">nothing here yet</p>'
+    head = "".join("<th>%s</th>" % esc(h) for h in headers)
+    body = ""
+    for row in rows:
+        body += "<tr>" + "".join("<td>%s</td>" % esc(c) for c in row) + "</tr>"
+    return "<table><thead><tr>%s</tr></thead><tbody>%s</tbody></table>" % (head, body)
+
+
+def render(node):
+    agents = fold_events()
+    tasks = collect_tasks()
+    leases = collect_leases()
+    states = {}
+    for t in tasks:
+        states[t.get("state", "?")] = states.get(t.get("state", "?"), 0) + 1
+    held = sum(1 for l in leases if l.get("_left", 0) > 0)
+    now = dt.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z")
+
+    agent_rows = [[a, s[0], s[1], s[2]] for a, s in sorted(agents.items())]
+    task_rows = [[t.get("id", ""), t.get("state", ""), t.get("to", ""), t.get("goal", ""),
+                  t.get("created", ""), t.get("finished", "")] for t in tasks[:100]]
+    lease_rows = [[l.get("scope", ""), l.get("holder", ""), l.get("taken", ""),
+                   "%ds" % l.get("_left", 0) if l.get("_left", 0) > 0 else "expired"] for l in leases]
+
+    summary = ", ".join("%s %d" % (k, v) for k, v in sorted(states.items())) or "no tasks"
+
+    return """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zjt dashboard — %(node)s</title>
+<style>
+  :root { --bg:#ffffff; --fg:#1f2328; --muted:#57606a; --line:#d0d7de; --card:#f6f8fa; --accent:#0969da; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0d1117; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --card:#161b22; --accent:#58a6ff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: var(--bg); color: var(--fg);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .meta { color: var(--muted); font-size: 13px; margin-bottom: 24px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 28px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .card b { display: block; font-size: 22px; }
+  .card span { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  h2 { font-size: 15px; margin: 28px 0 8px; }
+  table { width: 100%%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; }
+  td { font-family: "SFMono-Regular", Menlo, Consolas, monospace; }
+  .empty { color: var(--muted); font-size: 13px; }
+  footer { margin-top: 32px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<h1>zjt dashboard</h1>
+<div class="meta">node %(node)s · generated %(now)s · read-only snapshot</div>
+<div class="cards">
+  <div class="card"><b>%(agents)d</b><span>agents</span></div>
+  <div class="card"><b>%(tasks)d</b><span>tasks (%(summary)s)</span></div>
+  <div class="card"><b>%(held)d</b><span>leases held</span></div>
+</div>
+<h2>Agents</h2>
+%(agent_table)s
+<h2>Tasks</h2>
+%(task_table)s
+<h2>Leases</h2>
+%(lease_table)s
+<footer>Generated by <code>zjt dashboard</code> (optional extension). No server, no writes.</footer>
+</body>
+</html>
+""" % {
+        "node": esc(node), "now": esc(now),
+        "agents": len(agents), "tasks": len(tasks), "held": held, "summary": esc(summary),
+        "agent_table": table(["Agent", "State", "Last", "Note"], agent_rows),
+        "task_table": table(["ID", "State", "To", "Goal", "Created", "Finished"], task_rows),
+        "lease_table": table(["Scope", "Holder", "Taken", "Left"], lease_rows),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="zjt dashboard", description="Generate a static read-only dashboard.")
+    parser.add_argument("--out", default="", help="output file, or - for stdout")
+    args = parser.parse_args()
+    node = "?"
+    node_file = os.path.join(os.environ.get("ZJT_CONFIG_DIR") or os.path.join(HOME, ".config/zjt"), "node.conf")
+    node = read_kv(node_file).get("name") or "?"
+    out = args.out or os.path.join(STATE, "dashboard.html")
+    body = render(node)
+    if out == "-":
+        sys.stdout.write(body)
+        return
+    parent = os.path.dirname(out)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(body)
+    print(out)
+
+
+if __name__ == "__main__":
+    main()

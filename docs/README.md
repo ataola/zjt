@@ -12,5 +12,6 @@ English is the source of truth. Translations live under `docs/<lang>/`.
 | Portability | [PORTABILITY](PORTABILITY.md) | [PORTABILITY](zh-CN/PORTABILITY.md) | [PORTABILITY](ja/PORTABILITY.md) | [PORTABILITY](ko/PORTABILITY.md) |
 | Publishing (English) | [PUBLISHING](PUBLISHING.md) | — | — | — |
 | Roadmap (English) | [ROADMAP](ROADMAP.md) | — | — | — |
+| Extensions (English) | [EXTENSIONS](EXTENSIONS.md) | — | — | — |
 
 Start with the [README](../README.md). If a translation disagrees with the English text, the English text wins.

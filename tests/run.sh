@@ -210,6 +210,11 @@ rc=$?
 [ "$rc" -eq 0 ] && { pass=$((pass+1)); printf 'ok   demo exits 0\n'; } || { fail=$((fail+1)); printf 'FAIL demo rc=%s\n' "$rc"; }
 case "$out" in *"hello from zjt"*) pass=$((pass+1)); printf 'ok   demo ran a task\n';; *) fail=$((fail+1)); printf 'FAIL demo did not run the task\n';; esac
 
+printf '\n== dashboard extension ==\n'
+ZJT_EXTRA_PATH="$root/extensions/dashboard" "$Z" dashboard --out "$tmp/dash.html" >/dev/null 2>&1
+[ -s "$tmp/dash.html" ] && { pass=$((pass+1)); printf 'ok   dashboard wrote html\n'; } || { fail=$((fail+1)); printf 'FAIL dashboard output\n'; }
+grep -q "a1" "$tmp/dash.html" 2>/dev/null && { pass=$((pass+1)); printf 'ok   dashboard shows agents\n'; } || { fail=$((fail+1)); printf 'FAIL dashboard missing agents\n'; }
+
 printf '\n== unknown command ==\n'
 check_fail "unknown subcommand fails" "$Z" nosuchcmd
 
