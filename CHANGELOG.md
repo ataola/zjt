@@ -16,7 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `zjt digest`: read-only inventory, search and markdown report across local AI session logs (`list` / `search` / `report`); needs Python 3.
+- `zjt digest`: read-only inventory, search and markdown report across local AI sessions; reads JSONL logs (Claude / Codex / Pi) and OpenCode's sqlite database; `search --all` also scans assistant text; needs Python 3.
 - CLI banner: an ASCII wordmark plus tagline on bare `zjt` (when not already inside tmux) and on `zjt --help`. It is shown only on a TTY; `NO_COLOR=1` or `ZJT_NO_BANNER=1` turns it off. Piped output stays clean.
 - Container image: `Dockerfile` (Alpine, with bash, git, ssh, tmux, screen, jq and python3) using a single `/data` volume for config, state and data; example `docker-compose.example.yml`.
 

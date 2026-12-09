@@ -6,7 +6,8 @@
 #   zjt digest search "<text>" [--since 7d] [--json]
 #   zjt digest report [--since 7d] [--out FILE]
 #
-# This optional command needs python3. It never writes to session files and
+# Sources: JSONL logs (Claude / Codex / Pi) and OpenCode's sqlite database.
+# This optional command needs python3. It never writes to session data and
 # never calls a model; tool output and reasoning are ignored.
 set -uo pipefail
 : "${ZJT_ROOT:?invoke through zjt}"

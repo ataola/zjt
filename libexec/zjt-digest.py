@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 """zjt digest — read-only inventory and search of local AI sessions.
 
-This helper never writes to session files and never calls a model. It reads
-JSONL session logs from the tools it knows about, extracts user/assistant text
-(tool output and reasoning are ignored), and prints a table, a JSON list, or a
-markdown report.
+This helper never writes to session data and never calls a model. It reads
+JSONL session logs plus the OpenCode sqlite database (when available),
+extracts user/assistant text (tool output and reasoning are ignored), and
+prints a table, a JSON list, or a markdown report.
 
 Sources (override the home directory with ZJT_DIGEST_HOME):
-  claude  ~/.claude/projects/*/*.jsonl
-  codex   ~/.codex/sessions/**/*.jsonl
-  pi      ~/.pi/agent/sessions/**/*.jsonl
+  claude    ~/.claude/projects/*/*.jsonl
+  codex     ~/.codex/sessions/**/*.jsonl
+  pi        ~/.pi/agent/sessions/**/*.jsonl
+  opencode  ~/.local/share/opencode/opencode.db   (read-only, needs sqlite3)
 
 Usage:
   zjt digest list [--limit N] [--since 7d] [--json]
@@ -32,6 +33,7 @@ SOURCES = {
     "codex": os.path.join(HOME, ".codex/sessions/**/*.jsonl"),
     "pi": os.path.join(HOME, ".pi/agent/sessions/**/*.jsonl"),
 }
+OPENCODE_DB = os.path.join(HOME, ".local/share/opencode/opencode.db")
 
 SKIP_ROLES = {"tool", "tool_result", "function_call", "function", "summary", "system"}
 
@@ -50,6 +52,25 @@ def text_of(obj):
     if isinstance(obj.get("text"), str):
         return obj["text"]
     return ""
+
+
+def json_text(raw):
+    try:
+        obj = json.loads(raw)
+    except Exception:
+        return ""
+    if isinstance(obj, dict):
+        if isinstance(obj.get("text"), str):
+            return obj["text"]
+        return text_of(obj)
+    return ""
+
+
+def ms_to_iso(ms):
+    try:
+        return dt.datetime.fromtimestamp(int(ms) / 1000.0, dt.timezone.utc).isoformat(timespec="seconds")
+    except (TypeError, ValueError, OSError):
+        return ""
 
 
 def parse_file(path):
@@ -93,6 +114,80 @@ def parse_file(path):
     }
 
 
+def opencode_available():
+    if not os.path.isfile(OPENCODE_DB):
+        return False
+    try:
+        import sqlite3  # noqa: F401
+    except Exception:
+        return False
+    return True
+
+
+def opencode_connect():
+    import sqlite3
+    con = sqlite3.connect("file:%s?mode=ro" % OPENCODE_DB, uri=True, timeout=5)
+    return con
+
+
+def collect_opencode(limit, since):
+    if not opencode_available():
+        return []
+    try:
+        con = opencode_connect()
+    except Exception:
+        return []
+    try:
+        names = {r[0] for r in con.execute("select name from sqlite_master where type='table'")}
+        if "session_v2" not in names:
+            return []
+        where, params = "", []
+        if since is not None:
+            where = " where time_updated >= ?"
+            params.append(int(since.timestamp() * 1000))
+        rows = con.execute(
+            "select id,title,directory,time_updated from session_v2%s order by time_updated desc limit %d" % (where, limit),
+            params).fetchall()
+        ids = [r[0] for r in rows]
+        if not ids:
+            return []
+        # Counts per session in one pass
+        ucount, acount = {}, {}
+        for sid, n in con.execute("select session_id,count(*) from session_message where type='user' group by session_id"):
+            ucount[sid] = n
+        for sid, n in con.execute("select session_id,count(*) from session_message where type='assistant' group by session_id"):
+            acount[sid] = n
+        # First user text per session, ordered by sequence
+        first_user = {}
+        for sid, data in con.execute(
+                "select session_id,data from session_message where type='user' order by session_id,seq"):
+            if sid in first_user:
+                continue
+            text = json_text(data).strip()
+            if text:
+                first_user[sid] = text.splitlines()[0][:120]
+        out = []
+        for sid, title, directory, updated in rows:
+            if not ucount.get(sid) and not acount.get(sid):
+                continue
+            out.append({
+                "source": "opencode",
+                "path": OPENCODE_DB + "#" + sid,
+                "users": ucount.get(sid, 0),
+                "assistants": acount.get(sid, 0),
+                "first_user": first_user.get(sid) or (title or "")[:120],
+                "last_ts": ms_to_iso(updated),
+            })
+        return out
+    except Exception:
+        return []
+    finally:
+        try:
+            con.close()
+        except Exception:
+            pass
+
+
 def parse_since(value):
     if not value or value == "all":
         return None
@@ -113,23 +208,33 @@ def ts_of(session):
         return dt.datetime.fromisoformat(raw.replace("Z", "+00:00"))
     except ValueError:
         try:
-            return dt.datetime.fromtimestamp(os.path.getmtime(session["path"]), dt.timezone.utc)
+            path = session["path"].split("#", 1)[0]
+            return dt.datetime.fromtimestamp(os.path.getmtime(path), dt.timezone.utc)
         except OSError:
             return None
 
 
 def collect(since=None, limit=200):
-    sessions = []
+    # Bound the work: newest files first, at most `limit` of them.
+    candidates = []
     for source, pattern in SOURCES.items():
         for path in glob.glob(pattern, recursive=True):
-            info = parse_file(path)
-            if not info:
+            try:
+                candidates.append((os.path.getmtime(path), source, path))
+            except OSError:
                 continue
-            ts = ts_of(info)
-            if since and ts and ts < since:
-                continue
-            info["source"] = source
-            sessions.append(info)
+    candidates.sort(reverse=True)
+    sessions = []
+    for _, source, path in candidates[:limit]:
+        info = parse_file(path)
+        if not info:
+            continue
+        ts = ts_of(info)
+        if since and ts and ts < since:
+            continue
+        info["source"] = source
+        sessions.append(info)
+    sessions.extend(collect_opencode(limit, since))
     sessions.sort(key=lambda s: s.get("last_ts") or "", reverse=True)
     return sessions[:limit]
 
@@ -142,15 +247,17 @@ def print_list(sessions, as_json):
     if not sessions:
         print("no sessions found")
         return
-    print("%-7s %-19s %5s %5s  %s" % ("SOURCE", "LAST", "USER", "ASST", "FIRST PROMPT"))
+    print("%-9s %-19s %5s %5s  %s" % ("SOURCE", "LAST", "USER", "ASST", "FIRST PROMPT"))
     for s in sessions:
-        print("%-7s %-19s %5d %5d  %s" % (s["source"], (s.get("last_ts") or "")[:19], s["users"], s["assistants"], s["first_user"]))
+        print("%-9s %-19s %5d %5d  %s" % (s["source"], (s.get("last_ts") or "")[:19], s["users"], s["assistants"], s["first_user"]))
 
 
-def search(sessions, needle, as_json):
+def search_files(sessions, needle):
     needle_l = needle.lower()
     hits = []
     for s in sessions:
+        if s["source"] == "opencode":
+            continue
         try:
             with open(s["path"], encoding="utf-8", errors="replace") as fh:
                 for lineno, line in enumerate(fh, 1):
@@ -160,6 +267,48 @@ def search(sessions, needle, as_json):
                         break
         except OSError:
             continue
+    return hits
+
+
+def search_opencode(needle, since, include_all=False):
+    if not opencode_available():
+        return []
+    try:
+        con = opencode_connect()
+    except Exception:
+        return []
+    hits = []
+    try:
+        since_ms = int(since.timestamp() * 1000) if since is not None else None
+        q1 = "select session_id,data from session_message where type='user' and data like ?"
+        p1 = ["%" + needle + "%"]
+        if since_ms:
+            q1 += " and time_created >= ?"
+            p1.append(since_ms)
+        for sid, data in con.execute(q1 + " limit 20", p1):
+            text = json_text(data).strip() or data
+            hits.append({"source": "opencode", "path": OPENCODE_DB, "line": sid, "snippet": text[:200]})
+        if include_all:
+            q2 = "select session_id,data from session_part where type='text' and data like ?"
+            p2 = ["%" + needle + "%"]
+            if since_ms:
+                q2 += " and time_created >= ?"
+                p2.append(since_ms)
+            for sid, data in con.execute(q2 + " limit 20", p2):
+                text = json_text(data).strip() or data
+                hits.append({"source": "opencode", "path": OPENCODE_DB, "line": sid, "snippet": text[:200]})
+    except Exception:
+        pass
+    finally:
+        try:
+            con.close()
+        except Exception:
+            pass
+    return hits
+
+
+def search(sessions, needle, as_json, since=None, include_all=False):
+    hits = search_files(sessions, needle) + search_opencode(needle, since, include_all)
     if as_json:
         print(json.dumps(hits, ensure_ascii=False, indent=2))
         return
@@ -167,7 +316,7 @@ def search(sessions, needle, as_json):
         print("no matches")
         return
     for h in hits:
-        print("%s\t%s:%d\n  %s" % (h["source"], h["path"], h["line"], h["snippet"]))
+        print("%s\t%s:%s\n  %s" % (h["source"], h["path"], h["line"], h["snippet"]))
 
 
 def report(sessions, out_path):
@@ -209,10 +358,11 @@ def main():
     p_list.add_argument("--limit", type=int, default=200)
     p_list.add_argument("--since", default="")
     p_list.add_argument("--json", action="store_true")
-    p_search = sub.add_parser("search", help="search session files")
+    p_search = sub.add_parser("search", help="search session data")
     p_search.add_argument("text")
     p_search.add_argument("--since", default="")
     p_search.add_argument("--json", action="store_true")
+    p_search.add_argument("--all", action="store_true", help="also search assistant text (slower)")
     p_report = sub.add_parser("report", help="write a markdown inventory")
     p_report.add_argument("--since", default="")
     p_report.add_argument("--out", default="")
@@ -222,7 +372,7 @@ def main():
     sessions = collect(since=since, limit=getattr(args, "limit", 200))
 
     if args.cmd == "search":
-        search(sessions, args.text, getattr(args, "json", False))
+        search(sessions, args.text, getattr(args, "json", False), since, getattr(args, "all", False))
     elif args.cmd == "report":
         out = args.out or os.path.join(STATE, "digest", dt.date.today().isoformat() + ".md")
         path = report(sessions, out)

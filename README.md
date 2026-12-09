@@ -39,7 +39,7 @@ It is deliberately boring: one dispatcher, one file per subcommand, plain text s
 - **Resource gate** – PSI-based green/yellow/red check, plus a `heavy` runner with cgroup limits.
 - **Worktrees** – one task, one isolated working tree.
 - **JSON output** – every listing command supports `--json`; `jq` is never required.
-- **Session digest** – read-only inventory and search across local AI session logs (optional, needs Python 3).
+- **Session digest** – read-only inventory and search across local AI sessions: JSONL logs (Claude, Codex, Pi) and the OpenCode sqlite database (optional, needs Python 3).
 
 ## Requirements
 

@@ -142,6 +142,26 @@ if command -v python3 >/dev/null 2>&1; then
   case "$out" in *needle*) pass=$((pass+1)); printf 'ok   digest search finds text\n';; *) fail=$((fail+1)); printf 'FAIL digest search missed\n';; esac
   ZJT_DIGEST_HOME="$fh" "$Z" digest report --out "$tmp/digest.md" >/dev/null 2>&1
   grep -q "Session digest" "$tmp/digest.md" 2>/dev/null && { pass=$((pass+1)); printf 'ok   digest report written\n'; } || { fail=$((fail+1)); printf 'FAIL digest report\n'; }
+  if python3 -c 'import sqlite3' >/dev/null 2>&1; then
+    db="$fh/.local/share/opencode/opencode.db"
+    mkdir -p "$(dirname "$db")"
+    python3 - "$db" <<'PYDB'
+import json, sqlite3, sys, time
+con = sqlite3.connect(sys.argv[1])
+con.execute("create table session_v2(id text,title text,directory text,time_created integer,time_updated integer)")
+con.execute("create table session_message(id text,session_id text,type text,seq integer,time_created integer,data text)")
+con.execute("create table session_part(message_id text,session_id text,ordinal integer,type text,time_created integer,data text)")
+now = int(time.time() * 1000)
+con.execute("insert into session_v2 values('ses_t','opencode test','/tmp',?,?)", (now, now))
+con.execute("insert into session_message values('m1','ses_t','user',0,?,?)", (now, json.dumps({"text": "opencode needle here"})))
+con.execute("insert into session_part values('m1','ses_t',0,'text',?,'{\"text\":\"assistant text\"}')", (now,))
+con.commit()
+PYDB
+    out=$(ZJT_DIGEST_HOME="$fh" "$Z" digest list)
+    case "$out" in *opencode*) pass=$((pass+1)); printf 'ok   digest lists opencode\n';; *) fail=$((fail+1)); printf 'FAIL digest missed opencode\n';; esac
+    out=$(ZJT_DIGEST_HOME="$fh" "$Z" digest search needle)
+    case "$out" in *needle*) pass=$((pass+1)); printf 'ok   digest searches opencode\n';; *) fail=$((fail+1)); printf 'FAIL digest search opencode\n';; esac
+  fi
 else
   printf 'skip python3 missing, digest tests skipped\n'
 fi
