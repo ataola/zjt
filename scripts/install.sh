@@ -24,6 +24,7 @@ chmod +x "$root/libexec/"* "$root/bin/zjt"
 
 [ -f "$cfgdir/layout.conf" ] || { cp "$root/config/layout.example.conf" "$cfgdir/layout.conf"; printf '写入 %s\n' "$cfgdir/layout.conf"; }
 [ -f "$cfgdir/node.conf" ]   || { cp "$root/config/node.example.conf" "$cfgdir/node.conf"; printf '写入 %s\n' "$cfgdir/node.conf"; }
+[ -f "$cfgdir/gate.conf" ]   || { cp "$root/config/gate.example.conf" "$cfgdir/gate.conf"; printf '写入 %s\n' "$cfgdir/gate.conf"; }
 
 cat <<EOF
 
