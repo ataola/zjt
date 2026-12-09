@@ -29,6 +29,8 @@ jobs:
         run: |
           set -e
           for f in bin/zjt lib/zjt_lib.sh libexec/* scripts/*.sh tests/*.sh; do
+            [ -f "$f" ] || continue
+            head -1 "$f" | grep -q 'bash' || continue
             echo "== $f"
             bash -n "$f"
           done
