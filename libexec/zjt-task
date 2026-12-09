@@ -1,23 +1,24 @@
 #!/usr/bin/env bash
-# zjt task — 派单：建单 / 发单 / 看回执
+# zjt task — dispatch: create, send, inspect receipts
 #
-# 用法:
-#   zjt task new --to <agent@node> --goal "<目标>" [--scope S] [--accept "命令"]
+# Usage:
+#   zjt task new --to <agent@node> --goal "<goal>" [--scope S] [--accept "cmd"]
 #   zjt task list
 #   zjt task show <id>
-#   zjt task send <id>             派发（本地或 ssh 远端）
+#   zjt task send <id>             dispatch (local or over ssh)
 #   zjt task done <id> [--result "..."]
 #
-# 单子存事件仓 tasks/<id>.task（k=v），换机器后 zjt sync 能带走。
-# 本地与远端走同一套：agent@node，node 是自己就本地跑，否则 ssh 过去。
+# Tasks live in the event repository as tasks/<id>.task (key = value), so
+# `zjt sync` carries them between machines. Local and remote use the same
+# address form: agent@node; when node is self, it runs locally.
 set -uo pipefail
-: "${ZJT_ROOT:?请通过 zjt 调用}"
+: "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 zjt_require_node
 
 task_file() { printf '%s/%s.task' "$(zjt_tasks_dir)" "$1"; }
 
-peer_target() { # <name> → ssh 目标（空表示本机）
+peer_target() { # <name> -> ssh target (empty means local)
   local n="$1"
   [ -z "$n" ] && return 0
   kv_get "$(zjt_node_file)" "peer.$n" 2>/dev/null || true
@@ -30,7 +31,7 @@ self_node() {
   [ "$1" = "$n" ] || [ "$1" = "$i" ] || [ "$1" = "self" ] || [ "$1" = "local" ]
 }
 
-split_to() { # agent@node → AGENT NODE
+split_to() { # agent@node -> AGENT NODE
   case "$1" in
     *@*) AGENT="${1%@*}"; NODE="${1##*@}" ;;
     *) AGENT="$1"; NODE="" ;;
@@ -46,11 +47,11 @@ cmd_new() {
       --scope) scope="${2:-}"; shift 2 ;;
       --accept) accept="${2:-}"; shift 2 ;;
       --id) id="${2:-}"; shift 2 ;;
-      *) printf 'zjt task new: 未知参数 %s\n' "$1" >&2; exit 2 ;;
+      *) printf 'zjt task new: unknown argument %s\n' "$1" >&2; exit 2 ;;
     esac
   done
-  [ -n "$to" ] || { printf 'zjt task new: 需要 --to agent@node\n' >&2; exit 2; }
-  [ -n "$goal" ] || { printf 'zjt task new: 需要 --goal\n' >&2; exit 2; }
+  [ -n "$to" ] || { printf 'zjt task new: --to agent@node is required\n' >&2; exit 2; }
+  [ -n "$goal" ] || { printf 'zjt task new: --goal is required\n' >&2; exit 2; }
   [ -n "${id:-}" ] || id="t-$(zjt_new_id)"
   local f from
   f=$(task_file "$id")
@@ -67,7 +68,7 @@ cmd_new() {
   kv_set "$f" created "$(now_iso)"
   zjt_event task.new "$(zjt_node_name)" "" "$id" "$scope" "$goal"
   printf '%s\n' "$id"
-  dim "单号 $id（zjt task send $id 派发）"
+  dim "task $id (dispatch with: zjt task send $id)"
 }
 
 cmd_list() {
@@ -101,13 +102,13 @@ cmd_list() {
     id=$(kv_get "$f" id); st=$(kv_get "$f" state); to=$(kv_get "$f" to)
     printf '%-24s %-8s %-18s %s\n' "$id" "$st" "$to" "$(kv_get "$f" goal)"
   done
-  [ "$any" -eq 1 ] || dim "没有任务"
+  [ "$any" -eq 1 ] || dim "no tasks"
 }
 
 cmd_show() {
   local f
   f=$(task_file "${1:-}")
-  [ -f "$f" ] || { printf 'zjt task: 没有 %s\n' "$1" >&2; exit 1; }
+  [ -f "$f" ] || { printf 'zjt task: no such task: %s\n' "$1" >&2; exit 1; }
   cat "$f"
 }
 
@@ -134,12 +135,12 @@ run_local() {
     kv_set "$f" state done
     kv_set "$f" finished "$(now_iso)"
     zjt_event task.done "$(zjt_node_name)" "" "$id" "$scope" "ok"
-    printf 'ok: %s done（输出 %s）\n' "$id" "$log"
+    printf 'ok: %s done (output: %s)\n' "$id" "$log"
   else
     kv_set "$f" state failed
     kv_set "$f" finished "$(now_iso)"
     zjt_event task.failed "$(zjt_node_name)" "" "$id" "$scope" "rc=$rc"
-    printf 'failed: %s rc=%s（输出 %s）\n' "$id" "$rc" "$log" >&2
+    printf 'failed: %s rc=%s (output: %s)\n' "$id" "$rc" "$log" >&2
     return "$rc"
   fi
 }
@@ -147,16 +148,16 @@ run_local() {
 cmd_send() {
   local id f to tgt
   id="${1:-}"
-  [ -n "$id" ] || { printf 'zjt task send: 需要单号\n' >&2; exit 2; }
+  [ -n "$id" ] || { printf 'zjt task send: task id is required\n' >&2; exit 2; }
   f=$(task_file "$id")
-  [ -f "$f" ] || { printf 'zjt task: 没有 %s\n' "$id" >&2; exit 1; }
+  [ -f "$f" ] || { printf 'zjt task: no such task: %s\n' "$id" >&2; exit 1; }
   to=$(kv_get "$f" to); split_to "$to"
   if self_node "$NODE"; then
     run_local "$id"
     return $?
   fi
   tgt=$(peer_target "$NODE")
-  [ -n "$tgt" ] || { printf 'zjt task: 没有配 peer.%s（node.conf）\n' "$NODE" >&2; exit 1; }
+  [ -n "$tgt" ] || { printf 'zjt task: peer.%s is not configured (node.conf)\n' "$NODE" >&2; exit 1; }
   {
     printf 'op=task.dispatch\n'
     printf 'id=%s\n' "$id"
@@ -165,9 +166,9 @@ cmd_send() {
     printf 'goal=%s\n' "$(kv_get "$f" goal)"
     printf 'acceptance=%s\n' "$(kv_get "$f" acceptance)"
   } | ssh -o BatchMode=yes -o ConnectTimeout=5 "$tgt" 'zjt rpc serve' || {
-    printf 'zjt task: 远端不可达（%s），已入待发队列\n' "$tgt" >&2
+    printf 'zjt task: peer unreachable (%s); queued in the outbox\n' "$tgt" >&2
     kv_set "$f" state queued
-    zjt_event task.queued "$(zjt_node_name)" "" "$id" "" "远端不可达"
+    zjt_event task.queued "$(zjt_node_name)" "" "$id" "" "peer unreachable"
     "$ZJT_ROOT/libexec/zjt-outbox" add "$id" "$NODE" >/dev/null 2>&1 || true
     return 4
   }
@@ -178,7 +179,7 @@ cmd_done() {
   id="${1:-}"; shift || true
   [ "${1:-}" = "--result" ] && result="${2:-}"
   f=$(task_file "$id")
-  [ -f "$f" ] || { printf 'zjt task: 没有 %s\n' "$id" >&2; exit 1; }
+  [ -f "$f" ] || { printf 'zjt task: no such task: %s\n' "$id" >&2; exit 1; }
   kv_set "$f" state done
   kv_set "$f" finished "$(now_iso)"
   [ -n "$result" ] && kv_set "$f" result "$result"
@@ -192,6 +193,6 @@ case "${1:-list}" in
   show) shift; cmd_show "$@" ;;
   send) shift; cmd_send "$@" ;;
   done) shift; cmd_done "$@" ;;
-  -h|--help|help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) printf 'zjt task: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+  -h|--help|help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt task: unknown action %s\n' "$1" >&2; exit 2 ;;
 esac

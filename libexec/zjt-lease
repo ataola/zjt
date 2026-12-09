@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# zjt lease — 写路权租约（advisory，不是强制锁）
+# zjt lease — write leases (advisory, not an enforced lock)
 #
-# 用法:
-#   zjt lease take <scope> [--holder H] [--ttl 秒]
+# Usage:
+#   zjt lease take <scope> [--holder H] [--ttl seconds]
 #   zjt lease free <scope> [--holder H]
 #   zjt lease status [scope]
-#   zjt lease break <scope>      人工拆锁（没有 --force 之外的旁路）
+#   zjt lease break <scope>      human override
 #
-# 说明:
-#   - 租约只保证「按约定不并发写」，agent 仍可能无视它。
-#     真正的强制只有工作树隔离（zjt wt）和文件权限。
-#   - 默认 TTL 900 秒；到期可被别人接管。
-#   - 每个 scope 的权威节点就是它所在的那台机器（本地文件即权威）。
+# Notes:
+#   - A lease only promises "no concurrent writes by agreement". An agent can
+#     ignore it. Real isolation is worktrees (zjt wt) plus filesystem permissions.
+#   - Default TTL is 900 seconds; an expired lease can be taken over.
+#   - The authority for a scope is the machine that holds the lease file.
 set -uo pipefail
-: "${ZJT_ROOT:?请通过 zjt 调用}"
+: "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 zjt_require_node
 
@@ -27,14 +27,14 @@ default_holder() {
 
 cmd_take() {
   local scope="${1:-}" holder ttl now exp f cur e
-  [ -n "$scope" ] || { printf 'zjt lease take: 需要 scope\n' >&2; exit 2; }
+  [ -n "$scope" ] || { printf 'zjt lease take: scope is required\n' >&2; exit 2; }
   shift
   holder=$(default_holder); ttl=900
   while [ $# -gt 0 ]; do
     case "$1" in
       --holder) holder="${2:-}"; shift 2 ;;
       --ttl) ttl="${2:-900}"; shift 2 ;;
-      *) printf 'zjt lease: 未知参数 %s\n' "$1" >&2; exit 2 ;;
+      *) printf 'zjt lease: unknown argument %s\n' "$1" >&2; exit 2 ;;
     esac
   done
   now=$(now_epoch); exp=$((now + ttl)); f=$(lease_file "$scope")
@@ -43,7 +43,7 @@ cmd_take() {
     cur=$(kv_get "$f" holder 2>/dev/null || true)
     e=$(kv_get "$f" expiry 2>/dev/null || echo 0)
     if [ "$e" -gt "$now" ] 2>/dev/null && [ "$cur" != "$holder" ]; then
-      printf 'denied: %s 被 %s 占用（剩 %ss，zjt lease break %s 可人工拆）\n' \
+      printf 'denied: %s held by %s (%ss left; zjt lease break %s to override)\n' \
         "$scope" "$cur" "$((e - now))" "$scope"
       exit 3
     fi
@@ -53,32 +53,32 @@ cmd_take() {
   kv_set "$f" holder "$holder"
   kv_set "$f" taken "$(now_iso)"
   kv_set "$f" expiry "$exp"
-  printf 'ok: %s → %s（%ss）\n' "$scope" "$holder" "$ttl"
+  printf 'ok: %s -> %s (%ss)\n' "$scope" "$holder" "$ttl"
 }
 
 cmd_free() {
   local scope="${1:-}" holder f cur
-  [ -n "$scope" ] || { printf 'zjt lease free: 需要 scope\n' >&2; exit 2; }
+  [ -n "$scope" ] || { printf 'zjt lease free: scope is required\n' >&2; exit 2; }
   shift
   holder=$(default_holder)
   while [ $# -gt 0 ]; do
     case "$1" in --holder) holder="${2:-}"; shift 2 ;; *) shift ;; esac
   done
   f=$(lease_file "$scope")
-  [ -f "$f" ] || { dim "没有租约 $scope"; return 0; }
+  [ -f "$f" ] || { dim "no lease: $scope"; return 0; }
   cur=$(kv_get "$f" holder 2>/dev/null || true)
-  [ "$cur" = "$holder" ] || { printf 'denied: %s 的持有者是 %s，不是 %s\n' "$scope" "$cur" "$holder"; exit 3; }
+  [ "$cur" = "$holder" ] || { printf 'denied: %s is held by %s, not %s\n' "$scope" "$cur" "$holder"; exit 3; }
   rm -f "$f"
-  printf 'ok: 已释放 %s\n' "$scope"
+  printf 'ok: released %s\n' "$scope"
 }
 
 cmd_break() {
   local scope="${1:-}" f
-  [ -n "$scope" ] || { printf 'zjt lease break: 需要 scope\n' >&2; exit 2; }
+  [ -n "$scope" ] || { printf 'zjt lease break: scope is required\n' >&2; exit 2; }
   f=$(lease_file "$scope")
-  [ -f "$f" ] || { dim "没有租约 $scope"; return 0; }
+  [ -f "$f" ] || { dim "no lease: $scope"; return 0; }
   rm -f "$f"
-  printf 'ok: 已拆锁 %s（人工操作，请确认没有别人在写）\n' "$scope"
+  printf 'ok: broke the lease on %s (manual override; make sure nobody is writing)\n' "$scope"
 }
 
 cmd_status() {
@@ -86,7 +86,7 @@ cmd_status() {
   now=$(now_epoch)
   if [ -n "$scope" ]; then
     f=$(lease_file "$scope")
-    [ -f "$f" ] || { dim "$scope 空闲"; return 0; }
+    [ -f "$f" ] || { dim "$scope is free"; return 0; }
   fi
   local found=0
   for f in "$(zjt_leases_dir)"/*.lease; do
@@ -95,12 +95,12 @@ cmd_status() {
     cur=$(kv_get "$f" holder 2>/dev/null || true)
     e=$(kv_get "$f" expiry 2>/dev/null || echo 0)
     if [ "$e" -gt "$now" ] 2>/dev/null; then
-      printf 'HELD  %-30s %-12s 剩 %ss\n' "$(kv_get "$f" scope)" "$cur" "$((e - now))"
+      printf 'HELD    %-30s %-12s %ss left\n' "$(kv_get "$f" scope)" "$cur" "$((e - now))"
     else
-      printf 'EXPIRED %-28s %-12s\n' "$(kv_get "$f" scope)" "$cur"
+      printf 'EXPIRED %-30s %-12s\n' "$(kv_get "$f" scope)" "$cur"
     fi
   done
-  [ "$found" -eq 1 ] || dim "没有租约"
+  [ "$found" -eq 1 ] || dim "no leases"
 }
 
 case "${1:-status}" in
@@ -108,6 +108,6 @@ case "${1:-status}" in
   free|release) shift; cmd_free "$@" ;;
   break) shift; cmd_break "$@" ;;
   status) shift; cmd_status "$@" ;;
-  -h|--help|help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) printf 'zjt lease: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+  -h|--help|help) sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt lease: unknown action %s\n' "$1" >&2; exit 2 ;;
 esac

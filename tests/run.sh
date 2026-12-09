@@ -124,7 +124,7 @@ fi
 
 printf '\n== 帮助与 banner ==\n'
 out=$("$Z" --help)
-case "$out" in *"用法"*) pass=$((pass+1)); printf 'ok   --help 有用法\n';; *) fail=$((fail+1)); printf 'FAIL --help 没用法\n';; esac
+case "$out" in *"Usage"*) pass=$((pass+1)); printf 'ok   --help 有 Usage\n';; *) fail=$((fail+1)); printf 'FAIL --help 没 Usage\n';; esac
 case "$out" in *"████"*) fail=$((fail+1)); printf 'FAIL 非 tty 不该输出 banner\n';; *) pass=$((pass+1)); printf 'ok   非 tty 不带 banner\n';; esac
 
 printf '\n== 未知命令 ==\n'

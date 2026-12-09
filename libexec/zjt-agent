@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
-# zjt agent — 干活登记：谁在干什么、干完没、卡在哪
+# zjt agent — activity registry: who is doing what, what is done, what is blocked
 #
-# 用法:
-#   zjt agent start "<任务>" [--id ID] [--parent P] [--scope S]
-#   zjt agent done  "<结论>" [--id ID]
-#   zjt agent block "<卡点>" [--id ID] [--need 人|时间|东西]
-#   zjt agent note  "<补充>" [--id ID]
+# Usage:
+#   zjt agent start "<task>" [--id ID] [--parent P] [--scope S]
+#   zjt agent done  "<result>" [--id ID]
+#   zjt agent block "<reason>" [--id ID] [--need what]
+#   zjt agent note  "<note>" [--id ID]
 #   zjt agent status
 #
-# id 默认取 ZJT_AGENT_ID，其次取 tmux 窗口名，最后是 main。
-# 记录写进事件仓（zjt sync 能带到另一台机器）。
+# id defaults to ZJT_AGENT_ID, then the tmux window name, then "main".
+# Records go to the event repository (zjt sync carries them to other machines).
 set -uo pipefail
-: "${ZJT_ROOT:?请通过 zjt 调用}"
+: "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 zjt_require_node
 
@@ -25,7 +25,7 @@ default_id() {
   printf 'main'
 }
 
-# 解析尾部参数：--id / --parent / --scope / --need
+# Parse trailing flags: --id / --parent / --scope / --need
 parse_flags() {
   ID=$(default_id); PARENT=""; SCOPE=""; NEED=""; TEXT=""
   while [ $# -gt 0 ]; do
@@ -34,14 +34,14 @@ parse_flags() {
       --parent) PARENT="${2:-}"; shift 2 ;;
       --scope) SCOPE="${2:-}"; shift 2 ;;
       --need) NEED="${2:-}"; shift 2 ;;
-      -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
       *) TEXT="${TEXT:+$TEXT }$1"; shift ;;
     esac
   done
 }
 
 parse_flags "$@"
-[ -n "$TEXT" ] || { printf 'zjt agent: 需要一句话（要做什么 / 结论 / 卡点）\n' >&2; exit 2; }
+[ -n "$TEXT" ] || { printf 'zjt agent: a sentence is required (what / result / blocker)\n' >&2; exit 2; }
 
 case "${1:-status}" in
   start)
@@ -56,7 +56,7 @@ case "${1:-status}" in
     ;;
   block)
     shift; parse_flags "$@"
-    zjt_event block "$ID" "$PARENT" "" "$SCOPE" "${NEED:+需要 $NEED：}$TEXT"
+    zjt_event block "$ID" "$PARENT" "" "$SCOPE" "${NEED:+needs $NEED: }$TEXT"
     printf 'block [%s] %s\n' "$ID" "$TEXT"
     ;;
   note)
@@ -83,12 +83,12 @@ EOF
       printf ']\n'
       exit 0
     fi
-    if [ -z "$rows" ]; then dim "还没有登记"; exit 0; fi
+    if [ -z "$rows" ]; then dim "nothing registered yet"; exit 0; fi
     printf '%-12s %-6s %-20s %s\n' AGENT STATE LAST NOTE
     printf '%s\n' "$rows" | while IFS='	' read -r a st ts task note; do
       printf '%-12s %-6s %-20s %s\n' "$a" "$st" "$ts" "${note:-$task}"
     done
     ;;
-  -h|--help|help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) printf 'zjt agent: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+  -h|--help|help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt agent: unknown action %s\n' "$1" >&2; exit 2 ;;
 esac

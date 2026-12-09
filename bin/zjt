@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# zjt — 多 AI 工作流入口（开源内核）
+# zjt — the entry point for multi-AI workflows (open core)
 #
-# 这个文件只做四件事，保持薄：
-#   1. 找到自己（软链也能找到真实目录）
-#   2. 确定配置 / 状态 / 数据三个目录（可用环境变量覆盖）
-#   3. 把子命令分派给 libexec/zjt-<name>；本仓没有就看扩展目录
-#   4. 不带参数时进入布局会话（等价 zjt enter）
+# This file does four things and stays thin:
+#   1. locate itself (through symlinks)
+#   2. resolve the config / state / data directories (env overrides)
+#   3. dispatch to libexec/zjt-<name>; fall back to extension directories
+#   4. with no arguments, enter the layout session (same as `zjt enter`)
 #
-# 依赖只有：bash 3.2+、coreutils。tmux / git / ssh 都是按需使用，
-# 缺了只会让对应功能降级，不会让主命令起不来。
+# Dependencies: bash 3.2+ and coreutils only. tmux / git / ssh are optional;
+# missing ones degrade a feature, they never stop the entry point.
 
 set -uo pipefail
 
@@ -34,13 +34,13 @@ ZJT_CONFIG_DIR="${ZJT_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/zjt}"
 ZJT_STATE_DIR="${ZJT_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/zjt}"
 ZJT_DATA_DIR="${ZJT_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/zjt}"
 ZJT_SESSION="${ZJT_SESSION:-zjt}"
-# 扩展目录：私有 / 第三方子命令放这里，按冒号分隔多个
+# Extension path: private or third-party subcommands, colon separated
 ZJT_EXTRA_PATH="${ZJT_EXTRA_PATH:-$ZJT_CONFIG_DIR/libexec}"
 
 export ZJT_VERSION ZJT_ROOT ZJT_CONFIG_DIR ZJT_STATE_DIR ZJT_DATA_DIR ZJT_SESSION ZJT_EXTRA_PATH
 
 banner() {
-  # 只在交互终端显示；管道 / 重定向保持干净（`zjt --help | grep` 不受影响）
+  # Interactive terminals only; pipes and redirects stay clean (`zjt --help | grep`).
   [ -t 1 ] || return 0
   [ "${ZJT_NO_BANNER:-0}" = "1" ] && return 0
   local c='' d='' o=''
@@ -61,48 +61,48 @@ banner() {
 usage() {
   banner
   cat <<'EOF'
-zjt — 多 AI 工作流入口
+zjt — the entry point for multi-AI workflows
 
-用法:
-  zjt                    进入布局会话（不存在则创建，存在则补缺）
-  zjt <子命令> [参数]     分派到 libexec/zjt-<子命令>
-  zjt -h | --help        这份帮助
-  zjt -v | --version     版本
+Usage:
+  zjt                    enter the layout session (create or repair)
+  zjt <command> [args]   dispatch to libexec/zjt-<command>
+  zjt -h | --help        this help
+  zjt -v | --version     version
 
-内核子命令:
-  init       初始化节点 / 导出导入设备包（zjt init -h）
-  doctor     平台体检：缺什么、能不能跑（zjt doctor）
-  layout     会话布局：enter|repair|list|status|kill（默认 zjt 等价 enter）
-  adapter    AI CLI 适配器：list|show|detect|run（zjt adapter -h）
-  agent      干活登记：start|done|block|note|status（zjt agent -h）
-  task       派单：new|list|show|done|send（zjt task -h）
-  lease      写路权租约：take|free|status|break（zjt lease -h）
-  rpc        跨机调用：serve|call（走 ssh，k=v 行协议）
-  sync       事件仓同步：status|init|pull|push（zjt sync -h）
-  wt         工作树：new|ls|done|rm（zjt wt -h）
-  outbox     派单待发队列：list|add|flush|drop（退避重试）
-  ckpt       断点：new|list|show|done|lint（正文 60 行预算）
-  gate       资源闸门：现在能不能起重活（PSI avg10）
-  heavy      重活受控运行：zjt heavy --mem 2G -- <命令>
+Core commands:
+  init       initialise a node / export and import a bundle (zjt init -h)
+  doctor     platform checks: what is missing, can it run (zjt doctor)
+  layout     session layout: enter|repair|list|status|kill (bare zjt = enter)
+  adapter    AI CLI adapters: list|show|detect|run (zjt adapter -h)
+  agent      activity registry: start|done|block|note|status (zjt agent -h)
+  task       dispatch: new|list|show|done|send (zjt task -h)
+  lease      write leases: take|free|status|break (zjt lease -h)
+  rpc        cross-machine calls: serve|call (ssh, k=v line protocol)
+  sync       event repository: status|init|pull|push (zjt sync -h)
+  wt         worktrees: new|ls|done|rm (zjt wt -h)
+  outbox     pending dispatches: list|add|flush|drop (backoff retry)
+  ckpt       checkpoints: new|list|show|done|lint (60-line budget)
+  gate       resource pressure: can I start heavy work (PSI avg10)
+  heavy      run a heavy command under limits: zjt heavy --mem 2G -- <cmd>
 
-目录（都可用环境变量覆盖）:
-  配置  $ZJT_CONFIG_DIR   ${XDG_CONFIG_HOME:-~/.config}/zjt
-  状态  $ZJT_STATE_DIR    ${XDG_STATE_HOME:-~/.local/state}/zjt
-  数据  $ZJT_DATA_DIR     ${XDG_DATA_HOME:-~/.local/share}/zjt
-  扩展  $ZJT_EXTRA_PATH   $ZJT_CONFIG_DIR/libexec（冒号分隔）
+Directories (all overridable):
+  config  $ZJT_CONFIG_DIR   ${XDG_CONFIG_HOME:-~/.config}/zjt
+  state   $ZJT_STATE_DIR    ${XDG_STATE_HOME:-~/.local/state}/zjt
+  data    $ZJT_DATA_DIR     ${XDG_DATA_HOME:-~/.local/share}/zjt
+  ext     $ZJT_EXTRA_PATH   $ZJT_CONFIG_DIR/libexec (colon separated)
 
-环境变量:
-  ZJT_SESSION     会话名，默认 zjt
-  ZJT_CONFIG_DIR / ZJT_STATE_DIR / ZJT_DATA_DIR   覆盖目录
-  ZJT_EXTRA_PATH  额外子命令目录
-  ZJT_NO_BANNER   1 = 不显示启动 banner
-  NO_COLOR=1      关闭颜色
+Environment:
+  ZJT_SESSION     session name, default zjt
+  ZJT_CONFIG_DIR / ZJT_STATE_DIR / ZJT_DATA_DIR   override directories
+  ZJT_EXTRA_PATH  extra subcommand directory
+  ZJT_NO_BANNER   1 = do not print the startup banner
+  NO_COLOR=1      disable colours
 EOF
 }
 
 die() { printf 'zjt: %s\n' "$*" >&2; exit 1; }
 
-# 显示名 → 处理脚本名。短参数与长参数等价。
+# Display name -> handler script. Short and long forms are equivalent.
 script_for() {
   case "$1" in
     enter|reenter|repair|list|status|kill|quit|tui) echo "layout" ;;
@@ -145,7 +145,7 @@ main() {
     fi
   done
 
-  die "没有这个子命令: $name（试 zjt -h；扩展目录: $ZJT_EXTRA_PATH）"
+  die "unknown command: $name (try zjt -h; extensions: $ZJT_EXTRA_PATH)"
 }
 
 main "$@"

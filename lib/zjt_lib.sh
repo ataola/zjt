@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# zjt 共享函数。被 libexec/* source。
-# 约束：bash 3.2 兼容（macOS 自带），不依赖 jq / python / 关联数组。
+# Shared helpers sourced by libexec/*.
+# Constraint: bash 3.2 compatible (macOS built-in); no jq, no python, no associative arrays.
 
 zjt_have() { command -v "$1" >/dev/null 2>&1; }
 
 now_iso() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 now_epoch() { date +%s; }
 
-# ---- k=v 文本文件读写 -------------------------------------------------------
+# ---- key = value files -------------------------------------------------------
 
 kv_get() { # <file> <key>
   local f="$1" k="$2"
@@ -33,7 +33,7 @@ kv_set() { # <file> <key> <value>
   mv "$tmp" "$f"
 }
 
-# ---- 目录与节点 -------------------------------------------------------------
+# ---- directories and node ----------------------------------------------------
 
 zjt_node_file() { printf '%s/node.conf' "$ZJT_CONFIG_DIR"; }
 zjt_sync_dir() { printf '%s/sync' "$ZJT_DATA_DIR"; }
@@ -56,12 +56,12 @@ zjt_node_name() {
 
 zjt_require_node() {
   zjt_node_id >/dev/null || {
-    printf 'zjt: 还没初始化，先跑 zjt init\n' >&2
+    printf 'zjt: not initialised yet; run `zjt init` first\n' >&2
     exit 1
   }
 }
 
-# 生成一个够用的随机 id（不依赖 uuidgen）
+# Generate a random id without uuidgen
 zjt_new_id() {
   local r
   r=$(od -An -N8 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n')
@@ -69,16 +69,16 @@ zjt_new_id() {
   printf '%s-%s' "$(date +%Y%m%d)" "$r"
 }
 
-slug() { # 文件名安全化，scope 用它做租约文件名
+slug() { # make a filesystem-safe name for lease files
   local s
   s=$(printf '%s' "$1" | tr -c 'A-Za-z0-9._-' '_')
   printf '%s' "${s:0:80}"
 }
 
-# ---- 事件日志 ---------------------------------------------------------------
-# 每行固定 7 列（TSV，note 最后一列）：
+# ---- event log ---------------------------------------------------------------
+# Seven fixed TSV columns (note is last):
 #   ts  kind  agent  parent  task  scope  note
-# 每节点只写自己的 events/<node>/<YYYY-MM>.tsv → 两台机器永不会写同一个文件。
+# Each node writes only its own events/<node>/<YYYY-MM>.tsv, so two machines never collide.
 
 zjt_event() { # <kind> [agent] [parent] [task] [scope] [note]
   local kind="$1" agent="${2:-}" parent="${3:-}" task="${4:-}" scope="${5:-}" note="${6:-}"

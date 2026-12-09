@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# zjt doctor — 平台体检。缺什么直接说，不让你起来后才莫名其妙。
+# zjt doctor — platform checks. It says what is missing instead of failing later.
 #
-# 退出码: 0 全过（允许 warn）；1 有 fail。
+# Exit codes: 0 all good (warnings allowed); 1 at least one failure.
 set -uo pipefail
-: "${ZJT_ROOT:?请通过 zjt 调用}"
+: "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 
 fails=0
@@ -12,80 +12,80 @@ warns=0
 need() { if zjt_have "$1"; then ok "$2"; else bad "$2"; fails=$((fails + 1)); fi; }
 want() { if zjt_have "$1"; then ok "$2"; else warn "$2"; warns=$((warns + 1)); fi; }
 
-printf '\n平台\n'
+printf '\nPlatform\n'
 need bash "bash $(bash --version 2>/dev/null | head -1 | awk '{print $4}')"
 if [ "${BASH_VERSINFO[0]:-0}" -ge 3 ]; then
   if [ "${BASH_VERSINFO[0]}" -eq 3 ] && [ "${BASH_VERSINFO[1]:-0}" -lt 2 ]; then
-    bad "bash 需要 3.2+"; fails=$((fails + 1))
+    bad "bash 3.2+ is required"; fails=$((fails + 1))
   else
-    ok "bash 版本满足 3.2+（无关联数组依赖）"
+    ok "bash satisfies 3.2+ (no associative arrays or mapfile)"
   fi
 else
-  bad "bash 版本过低"; fails=$((fails + 1))
+  bad "bash is too old"; fails=$((fails + 1))
 fi
 need tar "tar"
 need awk "awk"
-want git "git（同步事件仓需要）"
-want ssh "ssh（双机互联需要）"
-want tmux "tmux（交互布局需要；没有则只能 headless）"
-want screen "screen（tmux 的备选）"
+want git "git (needed for event sync)"
+want ssh "ssh (needed for peers)"
+want tmux "tmux (interactive layout; headless without it)"
+want screen "screen (fallback for tmux)"
 
-printf '\n目录\n'
+printf '\nDirectories\n'
 for d in "$ZJT_CONFIG_DIR" "$ZJT_STATE_DIR" "$ZJT_DATA_DIR"; do
-  if mkdir -p "$d" 2>/dev/null && [ -w "$d" ]; then ok "可写 $d"; else bad "不可写 $d"; fails=$((fails + 1)); fi
+  if mkdir -p "$d" 2>/dev/null && [ -w "$d" ]; then ok "writable: $d"; else bad "not writable: $d"; fails=$((fails + 1)); fi
 done
 
-printf '\n节点\n'
+printf '\nNode\n'
 if zjt_node_id >/dev/null 2>&1; then
   ok "id   $(zjt_node_id)"
   ok "name $(zjt_node_name)"
   local_file="$(zjt_node_file)"
   dup=$(grep -c "^id[[:space:]]*=" "$local_file" 2>/dev/null); [ -n "$dup" ] || dup=0
-  [ "$dup" -eq 1 ] && ok "node.conf 里只有一个 id" || { bad "node.conf 有 $dup 个 id（克隆盘会撞）"; fails=$((fails + 1)); }
+  [ "$dup" -eq 1 ] && ok "node.conf has exactly one id" || { bad "node.conf has $dup ids (cloned disks collide)"; fails=$((fails + 1)); }
 else
-  bad "还没初始化：zjt init"
+  bad "not initialised yet: run zjt init"
   fails=$((fails + 1))
 fi
 
-printf '\n同步仓\n'
+printf '\nEvent repository\n'
 sd=$(zjt_sync_dir)
 if [ -d "$sd/.git" ]; then
-  ok "事件仓已初始化 $sd"
+  ok "initialised: $sd"
   if zjt_have git; then
     r=$(git -C "$sd" remote 2>/dev/null | head -1)
-    [ -n "$r" ] && ok "远端 $r" || warn "没配远端（单机可忽略）"
+    [ -n "$r" ] && ok "remote: $r" || warn "no remote configured (fine for a single machine)"
     dirty=$(git -C "$sd" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
-    [ "$dirty" -eq 0 ] && ok "工作区干净" || warn "有 $dirty 个未提交改动"
+    [ "$dirty" -eq 0 ] && ok "working tree clean" || warn "$dirty uncommitted change(s)"
   fi
 else
-  warn "事件仓未初始化（zjt sync init <远端> 或 zjt sync init --local）"
+  warn "not initialised (zjt sync init <remote> or zjt sync init --local)"
 fi
 
-printf '\n适配器\n'
+printf '\nAdapters\n'
 for f in "$ZJT_ROOT"/adapters/*.conf "$ZJT_CONFIG_DIR"/adapters/*.conf; do
   [ -f "$f" ] || continue
   n=$(basename "$f" .conf)
   bin=$(kv_get "$f" binary 2>/dev/null || true)
-  if [ -z "$bin" ]; then warn "$n：没写 binary"; warns=$((warns + 1)); continue; fi
+  if [ -z "$bin" ]; then warn "$n: no binary configured"; warns=$((warns + 1)); continue; fi
   if zjt_have "$bin"; then
-    ok "$n → $bin"
+    ok "$n -> $bin"
   else
-    warn "$n → $bin 未安装"
+    warn "$n -> $bin not installed"
     warns=$((warns + 1))
   fi
 done
 
-printf '\n可选能力\n'
+printf '\nOptional capabilities\n'
 mux=none
 if zjt_have tmux; then mux=tmux; elif zjt_have screen; then mux=screen; fi
-[ "$mux" = none ] && { warn "没有 tmux 也没有 screen（只能 headless）"; warns=$((warns + 1)); } || ok "mux: $mux"
-want python3 "python3（不是必需；JSON 输出也不依赖它）"
+[ "$mux" = none ] && { warn "neither tmux nor screen (headless only)"; warns=$((warns + 1)); } || ok "mux: $mux"
+want python3 "python3 (optional; JSON output does not need it)"
 if [ -r /sys/fs/cgroup/cgroup.controllers ] || [ -d /sys/fs/cgroup/memory ]; then
-  ok "cgroup 可用（zjt gate 的资源上限能生效）"
+  ok "cgroup available (zjt gate can enforce limits)"
 else
-  warn "cgroup 不可用（gate 会跳过限制，只做判断）"
+  warn "cgroup unavailable (gate skips limits and only reports)"
   warns=$((warns + 1))
 fi
 
-printf '\n结果: %d 个失败, %d 个提醒\n' "$fails" "$warns"
+printf '\nResult: %d failure(s), %d warning(s)\n' "$fails" "$warns"
 [ "$fails" -eq 0 ]
