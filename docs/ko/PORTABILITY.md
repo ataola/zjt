@@ -16,8 +16,8 @@
 
 | 기능 | 없을 때 |
 |---|---|
-| `tmux` | 레이아웃 세션 없음. `agent` / `task` / `lease` / `rpc`는 동작 |
-| `screen` | 위와 같음. 자동 인수는 미구현(v0.3) |
+| `tmux` | screen이 있으면 screen 사용. 없으면 레이아웃 세션 없음 |
+| `screen` | 헤드리스로 전환. `agent` / `task` / `lease` / `rpc`는 동작 |
 | `git` | 단일 머신만. `sync` 불가 |
 | `ssh` | 단일 머신만. `peer.*`와 원격 `task send` 불가 |
 | cgroup | `doctor` 경고. 리소스 제한 없음 |

@@ -16,8 +16,8 @@
 
 | 能力 | 無い場合の降格 |
 |---|---|
-| `tmux` | レイアウトセッション無し。`agent` / `task` / `lease` / `rpc` は動作 |
-| `screen` | 同上。自動引き継ぎは未実装（v0.3） |
+| `tmux` | screen があれば screen を使用。無ければレイアウトセッション無し |
+| `screen` | ヘッドレスへ降格。`agent` / `task` / `lease` / `rpc` は動作 |
 | `git` | 単一マシンのみ。`sync` 不可 |
 | `ssh` | 単一マシンのみ。`peer.*` と遠隔 `task send` 不可 |
 | cgroup | `doctor` が警告。リソース制限なし |

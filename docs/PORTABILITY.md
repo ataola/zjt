@@ -16,8 +16,8 @@
 
 | Capability | Degrades to |
 |---|---|
-| `tmux` | No layout session; `agent` / `task` / `lease` / `rpc` still work |
-| `screen` | Same as above; automatic takeover is not implemented yet (v0.3) |
+| `tmux` | Uses `screen` if present; otherwise no layout session |
+| `screen` | Headless: no layout session, but `agent` / `task` / `lease` / `rpc` still work |
 | `git` | Single machine only; `sync` unavailable |
 | `ssh` | Single machine only; `peer.*` and remote `task send` unavailable |
 | cgroups | `doctor` warns; no resource limits |

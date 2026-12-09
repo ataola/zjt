@@ -16,8 +16,8 @@
 
 | 能力 | 缺了降级成 |
 |---|---|
-| `tmux` | 无布局会话；`agent` / `task` / `lease` / `rpc` 照常 |
-| `screen` | 同上；自动接管尚未实现（v0.3） |
+| `tmux` | 有 screen 就用 screen；否则无布局会话 |
+| `screen` | 降级为 headless：无布局会话，但 `agent` / `task` / `lease` / `rpc` 照常 |
 | `git` | 只能单机；`sync` 不可用 |
 | `ssh` | 只能单机；`peer.*` 与远端 `task send` 不可用 |
 | cgroup | `doctor` 提示；不做资源限制 |

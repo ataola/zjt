@@ -76,7 +76,10 @@ for f in "$ZJT_ROOT"/adapters/*.conf "$ZJT_CONFIG_DIR"/adapters/*.conf; do
 done
 
 printf '\n可选能力\n'
-want python3 "python3（不是必需；v0.2 的 JSON 输出会用）"
+mux=none
+if zjt_have tmux; then mux=tmux; elif zjt_have screen; then mux=screen; fi
+[ "$mux" = none ] && { warn "没有 tmux 也没有 screen（只能 headless）"; warns=$((warns + 1)); } || ok "mux: $mux"
+want python3 "python3（不是必需；JSON 输出也不依赖它）"
 if [ -r /sys/fs/cgroup/cgroup.controllers ] || [ -d /sys/fs/cgroup/memory ]; then
   ok "cgroup 可用（zjt gate 的资源上限能生效）"
 else

@@ -14,7 +14,7 @@ It is deliberately boring: one dispatcher, one file per subcommand, plain text s
 
 ## Features
 
-- **Layout** – a tmux session with fixed windows, one per AI CLI. Falls back to headless when tmux is missing.
+- **Layout** – a tmux session with fixed windows, one per AI CLI. Falls back to `screen`, then headless when neither is available.
 - **Adapters** – a declarative file per CLI (`binary`, one-shot arguments, trust level). Unknown CLIs still work through the generic adapter.
 - **Registry** – `start` / `done` / `block` / `note`, folded from an append-only event log.
 - **Dispatch** – tasks addressed as `agent@node`; the same command runs locally or over SSH.
@@ -29,7 +29,7 @@ It is deliberately boring: one dispatcher, one file per subcommand, plain text s
 
 | Required | Optional (degrade gracefully) |
 |---|---|
-| bash 3.2+ (macOS built-in is fine), coreutils | `tmux` (layout), `git` (sync), `ssh` (peers), cgroups (resource limits) |
+| bash 3.2+ (macOS built-in is fine), coreutils | `tmux` or `screen` (layout), `git` (sync), `ssh` (peers), cgroups (resource limits) |
 
 No root, no service, no package manager.
 

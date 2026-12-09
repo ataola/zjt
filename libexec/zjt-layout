@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
-# zjt layout — 会话布局：一条命令进入 / 补缺 / 重进
+# zjt layout — session layout: enter / repair / list / status / kill
 #
-# 用法:
-#   zjt layout enter     进入（不存在则创建，存在则补缺）
-#   zjt layout repair    只补缺，不 attach
-#   zjt layout list      列出窗口与命令
-#   zjt layout status    会话状态
-#   zjt layout kill      结束会话（--yes 跳过确认）
-#   zjt layout quit      detach（后台继续跑）
+# Usage:
+#   zjt layout enter     enter (create if missing, repair if present)
+#   zjt layout repair    repair without attaching
+#   zjt layout list      list configured windows
+#   zjt layout status    show the running session
+#   zjt layout kill      kill the session (--yes skips confirmation)
+#   zjt layout quit      detach (keeps running in the background)
 #
-# 布局来自 $ZJT_CONFIG_DIR/layout.conf，缺省用仓库里的示例：
+# Layout comes from $ZJT_CONFIG_DIR/layout.conf, falling back to the
+# repository example:
 #   window.1.name = openclaw
 #   window.1.adapter = generic
 #   window.1.dir = ~/agents/openclaw
-#   window.1.command =          # 可选：直接给一行 shell，优先于 adapter
+#   window.1.command =          # optional shell line, wins over adapter
 #
-# 没有任何 AI CLI 也能用：adapter 不存在时窗口就是一个普通 shell。
+# Mux selection: ZJT_MUX (tmux|screen|none) > tmux > screen > headless.
+# Without any mux the window-less subcommands still work.
 set -uo pipefail
-: "${ZJT_ROOT:?请通过 zjt 调用}"
+: "${ZJT_ROOT:?invoke through zjt}"
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 
 layout_file() {
@@ -30,24 +32,22 @@ win_get() { # <n> <key>
   kv_get "$(layout_file)" "window.$1.$2"
 }
 
-# 列出声明的窗口序号（升序）
 win_numbers() {
-  local f n
+  local f
   f=$(layout_file)
   awk -F= '
     { k=$1; sub(/^[ \t]*/, "", k); sub(/[ \t]*$/, "", k)
       if (k ~ /^window\.[0-9]+\.name$/) { split(k, a, "."); print a[2] } }' "$f" | sort -n | uniq
 }
 
-win_command() { # <n> → 打印要执行的命令行（可能为空）
-  local n="$1" cmd adapter dir
+win_command() { # <n> → command line, possibly empty
+  local n="$1" cmd adapter f bin
   cmd=$(win_get "$n" command || true)
   if [ -n "$cmd" ]; then printf '%s' "$cmd"; return 0; fi
   adapter=$(win_get "$n" adapter || true)
   case "$adapter" in ""|generic|shell) return 0 ;; esac
-  dir=$(zjt_adapter_file "$adapter" 2>/dev/null) || return 0
-  local bin
-  bin=$(kv_get "$dir" binary 2>/dev/null || true)
+  f=$(zjt_adapter_file "$adapter" 2>/dev/null) || return 0
+  bin=$(kv_get "$f" binary 2>/dev/null || true)
   [ -n "$bin" ] && zjt_have "$bin" && printf '%s' "$bin"
 }
 
@@ -58,16 +58,24 @@ win_dir() { # <n>
   eval "printf '%s' \"$d\""
 }
 
-need_tmux() {
-  zjt_have tmux || {
-    printf 'zjt layout: 需要 tmux。没装也能用 headless 子命令（agent/task/lease/rpc）。\n' >&2
-    return 1
-  }
+mux_kind() {
+  if [ -n "${ZJT_MUX:-}" ]; then printf '%s' "$ZJT_MUX"; return; fi
+  if zjt_have tmux; then printf 'tmux'; return; fi
+  if zjt_have screen; then printf 'screen'; return; fi
+  printf 'none'
 }
 
-session_exists() { tmux has-session -t "$ZJT_SESSION" 2>/dev/null; }
+need_mux() {
+  [ "$1" != none ] && return 0
+  printf 'zjt layout: 没有 tmux 也没有 screen；headless 子命令（agent/task/lease/rpc）仍可用。\n' >&2
+  return 1
+}
 
-ensure_window() { # <n>
+# ---------------------------------------------------------------- tmux ------
+
+tmux_has() { tmux has-session -t "$ZJT_SESSION" 2>/dev/null; }
+
+tmux_ensure_window() { # <n>
   local n="$1" name dir cmd
   name=$(win_get "$n" name)
   dir=$(win_dir "$n")
@@ -77,15 +85,13 @@ ensure_window() { # <n>
   fi
   tmux new-window -d -t "$ZJT_SESSION:$n" -n "$name" -c "$dir"
   cmd=$(win_command "$n")
-  if [ -n "$cmd" ]; then
-    tmux send-keys -t "$ZJT_SESSION:$n" "$cmd" C-m
-  fi
+  [ -n "$cmd" ] && tmux send-keys -t "$ZJT_SESSION:$n" "$cmd" C-m
 }
 
-create_session() {
+tmux_create() {
   local first n name dir cmd
   first=$(win_numbers | head -1)
-  [ -n "$first" ] || { printf 'zjt layout: layout.conf 没有 window.N.name\n' >&2; return 1; }
+  [ -n "$first" ] || { printf 'zjt layout: layout.conf has no window.N.name\n' >&2; return 1; }
   name=$(win_get "$first" name)
   dir=$(win_dir "$first")
   mkdir -p "$dir" 2>/dev/null || true
@@ -94,41 +100,137 @@ create_session() {
   [ -n "$cmd" ] && tmux send-keys -t "$ZJT_SESSION:$first" "$cmd" C-m
   for n in $(win_numbers); do
     [ "$n" = "$first" ] && continue
-    ensure_window "$n"
+    tmux_ensure_window "$n"
   done
 }
 
-attach() {
+# -------------------------------------------------------------- screen ------
+
+screen_has() {
+  screen -ls 2>/dev/null | grep -q "[.]${ZJT_SESSION}[[:space:]]"
+}
+
+screen_windows() { screen -S "$ZJT_SESSION" -Q windows 2>/dev/null; }
+
+screen_win_count() {
+  local w
+  w=$(screen_windows) || return 1
+  [ -n "$w" ] || return 1
+  printf '%s' "$w" | tr ' ' '\n' | grep -cE '^[0-9]+$'
+}
+
+# screen has no "start in this directory" flag for new windows, so each window
+# is spawned as `sh -c 'cd <dir> && <cmd>'`. Do not prefix `exec` when a custom
+# command is given: it may contain `;` or `&&`, and `exec` would eat the rest.
+screen_inner() { # <dir> <cmd>
+  local dir="$1" cmd="$2"
+  if [ -n "$cmd" ]; then
+    printf 'cd %s && %s' "$(printf '%q' "$dir")" "$cmd"
+  else
+    printf 'cd %s && exec %s' "$(printf '%q' "$dir")" "$(printf '%q' "${SHELL:-sh}")"
+  fi
+}
+
+screen_spawn() { # <name> <dir> <cmd>
+  local name="$1" dir="$2" cmd="$3"
+  screen -S "$ZJT_SESSION" -X screen -t "$name" sh -c "$(screen_inner "$dir" "$cmd")"
+}
+
+screen_create() {
+  local first n name dir cmd pos
+  first=$(win_numbers | head -1)
+  [ -n "$first" ] || { printf 'zjt layout: layout.conf has no window.N.name\n' >&2; return 1; }
+  name=$(win_get "$first" name)
+  dir=$(win_dir "$first")
+  cmd=$(win_command "$first")
+  mkdir -p "$dir" 2>/dev/null || true
+  screen -dmS "$ZJT_SESSION" -t "$name" sh -c "$(screen_inner "$dir" "$cmd")"
+  sleep 0.2
+  # When a command is given, screen shows the process name; force the title back.
+  screen -S "$ZJT_SESSION" -p 0 -X title "$name" 2>/dev/null || true
+  pos=1
+  for n in $(win_numbers); do
+    [ "$n" = "$first" ] && continue
+    screen_spawn "$(win_get "$n" name)" "$(win_dir "$n")" "$(win_command "$n")"
+    pos=$((pos + 1))
+  done
+}
+
+screen_repair() {
+  local count total pos n
+  count=$(screen_win_count) || count=""
+  if [ -z "$count" ]; then
+    warn "screen 版本过旧或查询失败，跳过补缺（避免重复建窗口）"
+    return 0
+  fi
+  total=$(win_numbers | wc -l | tr -d ' ')
+  [ "$count" -lt "$total" ] || { ok "布局齐全（$count/$total）"; return 0; }
+  pos=0
+  for n in $(win_numbers); do
+    if [ "$pos" -ge "$count" ]; then
+      screen_spawn "$(win_get "$n" name)" "$(win_dir "$n")" "$(win_command "$n")"
+    fi
+    pos=$((pos + 1))
+  done
+  ok "已补到 $total 个窗口（screen 按顺序对应 layout 序号）"
+}
+
+# ------------------------------------------------------------- actions ------
+
+attach_tmux() {
   if [ ! -t 0 ] || [ ! -t 1 ]; then
     dim "非 tty，不 attach；会话在后台运行（tmux attach -t $ZJT_SESSION）"
     return 0
   fi
-  if [ -n "${TMUX:-}" ]; then
-    tmux switch-client -t "$ZJT_SESSION"
-  else
-    tmux attach -t "$ZJT_SESSION"
+  if [ -n "${TMUX:-}" ]; then tmux switch-client -t "$ZJT_SESSION"; else tmux attach -t "$ZJT_SESSION"; fi
+}
+
+attach_screen() {
+  if [ ! -t 0 ] || [ ! -t 1 ]; then
+    dim "非 tty，不 attach；会话在后台运行（screen -r $ZJT_SESSION）"
+    return 0
   fi
+  if [ -n "${STY:-}" ]; then
+    warn "已经在 screen 里；先 detach，或用 screen -d -r $ZJT_SESSION"
+    return 0
+  fi
+  screen -d -r "$ZJT_SESSION"
 }
 
 cmd_enter() {
-  need_tmux || return 1
-  if session_exists; then
-    for n in $(win_numbers); do ensure_window "$n"; done
-  else
-    create_session || return 1
-  fi
-  attach
+  local kind
+  kind=$(mux_kind)
+  need_mux "$kind" || return 1
+  case "$kind" in
+    tmux)
+      if tmux_has; then for n in $(win_numbers); do tmux_ensure_window "$n"; done; else tmux_create || return 1; fi
+      attach_tmux
+      ;;
+    screen)
+      if screen_has; then screen_repair; else screen_create || return 1; fi
+      attach_screen
+      ;;
+  esac
 }
 
 cmd_repair() {
-  need_tmux || return 1
-  if session_exists; then
-    for n in $(win_numbers); do ensure_window "$n"; done
-    ok "布局已补缺（会话 $ZJT_SESSION）"
-  else
-    create_session || return 1
-    ok "会话已重建（$ZJT_SESSION）"
-  fi
+  local kind
+  kind=$(mux_kind)
+  need_mux "$kind" || return 1
+  case "$kind" in
+    tmux)
+      if tmux_has; then
+        for n in $(win_numbers); do tmux_ensure_window "$n"; done
+        ok "布局已补缺（$ZJT_SESSION）"
+      else
+        tmux_create || return 1
+        ok "会话已重建（$ZJT_SESSION）"
+      fi
+      ;;
+    screen)
+      if screen_has; then screen_repair; else screen_create || return 1; ok "会话已建立（$ZJT_SESSION）"; fi
+      ;;
+  esac
 }
 
 cmd_list() {
@@ -144,34 +246,70 @@ cmd_list() {
 }
 
 cmd_status() {
-  printf '会话: %s\n' "$ZJT_SESSION"
-  if ! zjt_have tmux; then
-    warn "没有 tmux"
-    return 0
-  fi
-  if session_exists; then
-    ok "运行中"
-    tmux list-windows -t "$ZJT_SESSION" -F '  #{window_index} #{window_name} #{pane_current_command} #{?pane_dead,(dead),}'
-  else
-    dim "未创建（zjt 或 zjt layout enter）"
-  fi
+  local kind
+  kind=$(mux_kind)
+  printf '会话: %s（mux: %s）\n' "$ZJT_SESSION" "$kind"
+  case "$kind" in
+    tmux)
+      if tmux_has; then
+        ok "运行中"
+        tmux list-windows -t "$ZJT_SESSION" -F '  #{window_index} #{window_name} #{pane_current_command} #{?pane_dead,(dead),}'
+      else
+        dim "未创建（zjt 或 zjt layout enter）"
+      fi
+      ;;
+    screen)
+      if screen_has; then
+        ok "运行中"
+        screen -ls | grep "[.]${ZJT_SESSION}[[:space:]]"
+        printf 'windows: '; screen_windows; printf '\n'
+      else
+        dim "未创建（zjt 或 zjt layout enter）"
+      fi
+      ;;
+    none)
+      warn "没有 tmux 也没有 screen，只能用 headless 子命令"
+      ;;
+  esac
 }
 
 cmd_kill() {
-  need_tmux || return 1
-  session_exists || { dim "没有会话 $ZJT_SESSION"; return 0; }
+  local kind
+  kind=$(mux_kind)
+  need_mux "$kind" || return 1
+  case "$kind" in
+    tmux)
+      tmux_has || { dim "没有会话 $ZJT_SESSION"; return 0; }
+      ;;
+    screen)
+      screen_has || { dim "没有会话 $ZJT_SESSION"; return 0; }
+      ;;
+  esac
   if [ "${1:-}" != "--yes" ] && [ "${1:-}" != "-f" ] && [ -t 0 ]; then
-    printf '结束整个会话 %s？[y/N] ' "$ZJT_SESSION"
+    printf '结束会话 %s？[y/N] ' "$ZJT_SESSION"
     read -r a
     case "$a" in y|Y|yes) ;; *) dim "已取消"; return 0 ;; esac
   fi
-  tmux kill-session -t "$ZJT_SESSION" && ok "已结束 $ZJT_SESSION"
+  case "$kind" in
+    tmux) tmux kill-session -t "$ZJT_SESSION" && ok "已结束 $ZJT_SESSION" ;;
+    screen) screen -S "$ZJT_SESSION" -X quit && ok "已结束 $ZJT_SESSION" ;;
+  esac
 }
 
 cmd_quit() {
-  need_tmux || return 1
-  session_exists || return 0
-  tmux detach-client -s "$ZJT_SESSION" 2>/dev/null || true
+  local kind
+  kind=$(mux_kind)
+  need_mux "$kind" || return 1
+  case "$kind" in
+    tmux)
+      tmux_has || return 0
+      tmux detach-client -s "$ZJT_SESSION" 2>/dev/null || true
+      ;;
+    screen)
+      screen_has || return 0
+      screen -S "$ZJT_SESSION" -X detach 2>/dev/null || true
+      ;;
+  esac
   dim "已 detach（会话继续在后台）"
 }
 
@@ -182,6 +320,6 @@ case "${1:-enter}" in
   status) shift || true; cmd_status "$@" ;;
   kill) shift || true; cmd_kill "$@" ;;
   quit|detach) shift || true; cmd_quit "$@" ;;
-  -h|--help|help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) printf 'zjt layout: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+  -h|--help|help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt layout: unknown action %s\n' "$1" >&2; exit 2 ;;
 esac

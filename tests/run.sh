@@ -102,6 +102,21 @@ else
   printf 'skip python3 不可用，跳过 JSON 校验\n'
 fi
 
+printf '\n== 布局（mux）==\n'
+if command -v tmux >/dev/null 2>&1; then
+  ZJT_MUX=tmux ZJT_SESSION="zjt-test-tmux-$$" "$Z" layout repair >/dev/null 2>&1
+  tmux list-windows -t "zjt-test-tmux-$$" -F '#{window_name}' 2>/dev/null | grep -q openclaw \
+    && { pass=$((pass+1)); printf 'ok   tmux 布局起了窗口\n'; } || { fail=$((fail+1)); printf 'FAIL tmux 布局\n'; }
+  ZJT_MUX=tmux ZJT_SESSION="zjt-test-tmux-$$" "$Z" layout kill --yes >/dev/null 2>&1
+fi
+if command -v screen >/dev/null 2>&1; then
+  ZJT_MUX=screen ZJT_SESSION="zjt-test-screen-$$" "$Z" layout repair >/dev/null 2>&1
+  sleep 0.5
+  screen -S "zjt-test-screen-$$" -Q windows 2>/dev/null | grep -q openclaw \
+    && { pass=$((pass+1)); printf 'ok   screen 布局起了窗口\n'; } || { fail=$((fail+1)); printf 'FAIL screen 布局\n'; }
+  ZJT_MUX=screen ZJT_SESSION="zjt-test-screen-$$" "$Z" layout kill --yes >/dev/null 2>&1
+fi
+
 printf '\n== 未知命令 ==\n'
 check_fail "未知子命令报错" "$Z" nosuchcmd
 

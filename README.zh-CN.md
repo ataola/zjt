@@ -14,7 +14,7 @@
 
 ## 特性
 
-- **布局** —— 固定窗口的 tmux 会话，一个窗口一个 AI CLI；没有 tmux 时降级为 headless。
+- **布局** —— 固定窗口的 tmux 会话，一个窗口一个 AI CLI；没有 tmux 时用 screen，两者都没有才降级为 headless。
 - **适配器** —— 每个 CLI 一个声明式文件（`binary`、一次性调用参数、信任级别）。未知 CLI 走通用适配器。
 - **登记** —— `start` / `done` / `block` / `note`，由追加式事件日志折叠出当前状态。
 - **派单** —— 用 `agent@node` 寻址；同一条命令在本地和 SSH 远端行为一致。
@@ -29,7 +29,7 @@
 
 | 必需 | 可选（缺了只降级） |
 |---|---|
-| bash 3.2+（macOS 自带即可）、coreutils | `tmux`（布局）、`git`（同步）、`ssh`（双机）、cgroup（资源限制） |
+| bash 3.2+（macOS 自带即可）、coreutils | `tmux` 或 `screen`（布局）、`git`（同步）、`ssh`（双机）、cgroup（资源限制） |
 
 不需要 root、不需要常驻服务、不需要包管理器。
 
