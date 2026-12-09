@@ -106,6 +106,13 @@ case "$out" in *server*) pass=$((pass+1)); printf 'ok   peer listed\n';; *) fail
 out=$("$Z" peer list --no-probe --json)
 case "$out" in *'"name":"server"'*) pass=$((pass+1)); printf 'ok   peer json\n';; *) fail=$((fail+1)); printf 'FAIL peer json\n';; esac
 check_fail "invalid peer name rejected" "$Z" peer add "bad name" x
+printf 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITESTKEY test@demo\n' >"$tmp/testkey.pub"
+check "peer add for allow" "$Z" peer add srv user@example.invalid
+out=$("$Z" peer allow srv --key "$tmp/testkey.pub")
+case "$out" in *'command="zjt rpc serve"'*) pass=$((pass+1)); printf 'ok   allow prints a restricted key line\n';; *) fail=$((fail+1)); printf 'FAIL allow output\n';; esac
+printf 'not-a-key\n' >"$tmp/badkey.pub"
+check_fail "allow rejects a non-key file" "$Z" peer allow srv --key "$tmp/badkey.pub"
+check "peer remove srv" "$Z" peer remove srv
 check "peer remove" "$Z" peer remove server
 out=$("$Z" peer list --no-probe)
 case "$out" in *server*) fail=$((fail+1)); printf 'FAIL peer not removed\n';; *) pass=$((pass+1)); printf 'ok   peer removed\n';; esac

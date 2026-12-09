@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `zjt task wait <id> [--timeout] [--interval]`: block until a task is done (0), failed (1) or timed out (124).
-- `zjt peer add|list|remove`: manage `peer.<name>` entries in `node.conf`; `list` probes `rpc ping` and supports `--json` / `--no-probe`.
+- `zjt peer add|list|remove|allow`: manage `peer.<name>` entries in `node.conf`; `list` probes `rpc ping` and supports `--json` / `--no-probe`; `allow` prints the restricted `authorized_keys` line for a peer.
 
 ## [0.5.0] - 2026-12-09
 
