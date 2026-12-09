@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- CLI banner: an ASCII wordmark plus tagline on bare `zjt` (when not already inside tmux) and on `zjt --help`. It is shown only on a TTY; `NO_COLOR=1` or `ZJT_NO_BANNER=1` turns it off. Piped output stays clean.
 - Container image: `Dockerfile` (Alpine, with bash, git, ssh, tmux, screen) using a single `/data` volume for config, state and data; example `docker-compose.example.yml`.
 
 ## [0.3.0] - 2026-12-09

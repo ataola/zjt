@@ -39,7 +39,27 @@ ZJT_EXTRA_PATH="${ZJT_EXTRA_PATH:-$ZJT_CONFIG_DIR/libexec}"
 
 export ZJT_VERSION ZJT_ROOT ZJT_CONFIG_DIR ZJT_STATE_DIR ZJT_DATA_DIR ZJT_SESSION ZJT_EXTRA_PATH
 
+banner() {
+  # 只在交互终端显示；管道 / 重定向保持干净（`zjt --help | grep` 不受影响）
+  [ -t 1 ] || return 0
+  [ "${ZJT_NO_BANNER:-0}" = "1" ] && return 0
+  local c='' d='' o=''
+  if [ -z "${NO_COLOR:-}" ]; then
+    c=$'\033[38;5;45m'; d=$'\033[38;5;245m'; o=$'\033[0m'
+  fi
+  printf '%s\n' \
+    "${c}███████╗    ██╗ ████████╗${o}" \
+    "${c}╚══███╔╝    ██║ ╚══██╔══╝${o}" \
+    "${c}  ███╔╝     ██║    ██║${o}" \
+    "${c} ███╔╝   ██ ██║    ██║${o}" \
+    "${c}███████╗ ╚████╔╝    ██║${o}" \
+    "${c}╚══════╝  ╚═══╝     ╚═╝${o}" \
+    "${d}The Swiss Army knife for AI-era workflows · v${ZJT_VERSION}${o}" \
+    ""
+}
+
 usage() {
+  banner
   cat <<'EOF'
 zjt — 多 AI 工作流入口
 
@@ -75,6 +95,7 @@ zjt — 多 AI 工作流入口
   ZJT_SESSION     会话名，默认 zjt
   ZJT_CONFIG_DIR / ZJT_STATE_DIR / ZJT_DATA_DIR   覆盖目录
   ZJT_EXTRA_PATH  额外子命令目录
+  ZJT_NO_BANNER   1 = 不显示启动 banner
   NO_COLOR=1      关闭颜色
 EOF
 }
@@ -99,6 +120,7 @@ arg_for() {
 }
 
 main() {
+  [ $# -eq 0 ] && [ -z "${TMUX:-}" ] && banner
   local raw="${1:-enter}"
   case "$raw" in
     -h|--help|help) usage; return 0 ;;
