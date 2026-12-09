@@ -7,6 +7,45 @@ jobs:
   release:
     runs-on: nas-deploy
     steps:
+      # Host-mode runner has no node, so no actions/checkout. Fetch the tagged commit directly.
+      - name: checkout
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          host="${GITHUB_SERVER_URL#http://}"; host="${host#https://}"
+          cd "$GITHUB_WORKSPACE"
+          git init -q .
+          url="http://oauth2:${TOKEN}@${host}/${GITHUB_REPOSITORY}.git"
+          git remote add origin "$url" 2>/dev/null || git remote set-url origin "$url"
+          git fetch -q --depth 1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+          echo "checked out: $(git log --oneline -1)"
+
+      # REGISTRY_TOKEN is a token with write:package. REGISTRY_USER is the account it belongs to.
+      - name: build and push container image
+        env:
+          TOKEN: ${{ secrets.REGISTRY_TOKEN }}
+          REGISTRY_USER: ataola
+          # Loopback keeps Docker from demanding HTTPS for a private registry.
+          REGISTRY: 127.0.0.1:3344
+        run: |
+          set -e
+          host="$REGISTRY"
+          version="${GITHUB_REF_NAME#v}"
+          image="$host/${GITHUB_REPOSITORY}:$version"
+          export DOCKER_CONFIG="$(mktemp -d)"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          printf '%s' "$TOKEN" | docker login "$host" -u "$REGISTRY_USER" --password-stdin
+          docker build -t "$image" .
+          docker push "$image"
+          case "$version" in
+            *-*) ;; # prerelease: do not move latest
+            *) docker tag "$image" "$host/${GITHUB_REPOSITORY}:latest"; docker push "$host/${GITHUB_REPOSITORY}:latest" ;;
+          esac
+          docker logout "$host" || true
+          echo "pushed: $image"
+
       - name: create gitea release with auto notes
         env:
           TOKEN: ${{ secrets.GITEA_TOKEN }}
