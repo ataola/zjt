@@ -94,6 +94,8 @@ cmd_status() {
 cmd_pull() {
   need_git
   [ -d "$SD/.git" ] || { dim "事件仓未初始化"; return 0; }
+  # 定时器会在没配远端时跑：这种情况按「无事可做」处理，不制造假失败
+  git -C "$SD" remote get-url origin >/dev/null 2>&1 || { dim "未配置远端，跳过 pull"; return 0; }
   git -C "$SD" pull --rebase --autostash || return $?
   ok "已拉取"
 }

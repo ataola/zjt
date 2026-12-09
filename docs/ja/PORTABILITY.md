@@ -68,6 +68,36 @@ zjt task send <task-id>          # 完了するはず
 
 相手がオフラインなら、`task send` は `4` を返し、タスクは `queued` のままアウトボックスに入ります。再試行の嵐は起きません。
 
+## 自動化
+
+任意のタイマーでアウトボックスとイベントリポジトリを動かせます。常駐プロセスは不要です。
+
+**systemd（Linux）**
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp config/systemd/zjt-*.service config/systemd/zjt-*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now zjt-outbox.timer zjt-sync.timer
+systemctl --user list-timers 'zjt-*'
+```
+
+**launchd（macOS）**
+
+```bash
+cp config/launchd/com.zjt.tick.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.zjt.tick.plist
+```
+
+**NAS / cron**
+
+```cron
+*/15 * * * * $HOME/.local/bin/zjt outbox flush
+*/10 * * * * $HOME/.local/bin/zjt sync pull && $HOME/.local/bin/zjt sync push
+```
+
+やることが無いときは何もしません。リモート未設定なら `sync pull` / `sync push` は静かにスキップします。
+
 ## パッケージング
 
 - v0.2 は tarball と `scripts/install.sh` のみ。npm パッケージもパッケージマネージャ依存もありません。

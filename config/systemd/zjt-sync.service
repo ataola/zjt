@@ -1,0 +1,10 @@
+[Unit]
+Description=zjt: pull and push the event repository
+Documentation=https://github.com/ataola/zjt
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Pull first (rebase), then push local events. No-op when no remote is configured.
+ExecStart=/bin/sh -c '%h/.local/bin/zjt sync pull && %h/.local/bin/zjt sync push'
+Nice=10

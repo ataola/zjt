@@ -69,6 +69,36 @@ zjt task send <单号>          # 应完成
 
 对端离线时，`task send` 必须返回 `4`、任务保持 `queued`、并进待发队列；不会重试风暴。
 
+## 自动化
+
+可选的定时器让待发队列和事件仓自己动起来，不需要常驻进程。
+
+**systemd（Linux）**
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp config/systemd/zjt-*.service config/systemd/zjt-*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now zjt-outbox.timer zjt-sync.timer
+systemctl --user list-timers 'zjt-*'
+```
+
+**launchd（macOS）**
+
+```bash
+cp config/launchd/com.zjt.tick.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.zjt.tick.plist
+```
+
+**NAS / cron**
+
+```cron
+*/15 * * * * $HOME/.local/bin/zjt outbox flush
+*/10 * * * * $HOME/.local/bin/zjt sync pull && $HOME/.local/bin/zjt sync push
+```
+
+没有事做时定时器是空转：没配远端时 `sync pull` / `sync push` 直接跳过，不报错。
+
 ## 打包
 
 - v0.2 只有 tarball + `scripts/install.sh`；不发 npm 包，不依赖包管理器。

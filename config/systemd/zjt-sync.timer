@@ -1,0 +1,12 @@
+[Unit]
+Description=zjt: periodic event repository sync
+Documentation=https://github.com/ataola/zjt
+After=network-online.target
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

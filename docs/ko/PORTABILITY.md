@@ -68,6 +68,36 @@ zjt task send <task-id>          # 완료되어야 함
 
 상대가 오프라인이면 `task send`는 `4`를 반환하고 작업은 `queued`로 남으며 아웃박스에 들어갑니다. 재시도 폭주는 없습니다.
 
+## 자동화
+
+선택 타이머로 아웃박스와 이벤트 저장소를 데몬 없이 움직일 수 있습니다.
+
+**systemd(Linux)**
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp config/systemd/zjt-*.service config/systemd/zjt-*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now zjt-outbox.timer zjt-sync.timer
+systemctl --user list-timers 'zjt-*'
+```
+
+**launchd(macOS)**
+
+```bash
+cp config/launchd/com.zjt.tick.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.zjt.tick.plist
+```
+
+**NAS / cron**
+
+```cron
+*/15 * * * * $HOME/.local/bin/zjt outbox flush
+*/10 * * * * $HOME/.local/bin/zjt sync pull && $HOME/.local/bin/zjt sync push
+```
+
+할 일이 없으면 타이머는 아무것도 하지 않습니다. 원격이 없으면 `sync pull` / `sync push`는 조용히 건너뜁니다.
+
 ## 패키징
 
 - v0.2는 tarball과 `scripts/install.sh`뿐입니다. npm 패키지도, 패키지 관리자 의존도 없습니다.

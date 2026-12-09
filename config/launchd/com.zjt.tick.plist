@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  macOS launchd job: retry queued dispatches and sync the event repository.
+
+  Install:
+    cp com.zjt.tick.plist ~/Library/LaunchAgents/
+    launchctl load ~/Library/LaunchAgents/com.zjt.tick.plist
+
+  Adjust the zjt path if it is not in ~/.local/bin.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.zjt.tick</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/sh</string>
+    <string>-c</string>
+    <string>"$HOME/.local/bin/zjt" outbox flush; "$HOME/.local/bin/zjt" sync pull; "$HOME/.local/bin/zjt" sync push</string>
+  </array>
+  <key>StartInterval</key>
+  <integer>900</integer>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>ProcessType</key>
+  <string>Background</string>
+  <key>StandardOutPath</key>
+  <string>/tmp/zjt-tick.out</string>
+  <key>StandardErrorPath</key>
+  <string>/tmp/zjt-tick.err</string>
+</dict>
+</plist>

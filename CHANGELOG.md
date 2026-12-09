@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `layout` now falls back to GNU screen when tmux is unavailable; `ZJT_MUX=tmux|screen|none` overrides the choice. Screen windows are spawned directly in their directory, and `repair` appends missing windows.
 - `--json` output for `agent status`, `task list`, `outbox list`, `sync status` and `gate`.
+- systemd and launchd timer templates for `outbox flush` and event sync (`config/systemd/`, `config/launchd/`); `sync pull` and `sync push` skip silently when no remote is configured.
 
 ## [0.2.1] - 2026-12-09
 

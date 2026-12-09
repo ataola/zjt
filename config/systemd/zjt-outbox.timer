@@ -1,0 +1,12 @@
+[Unit]
+Description=zjt: periodic outbox flush
+Documentation=https://github.com/ataola/zjt
+After=network-online.target
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

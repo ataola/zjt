@@ -1,0 +1,9 @@
+[Unit]
+Description=zjt: retry queued dispatches
+Documentation=https://github.com/ataola/zjt
+
+[Service]
+Type=oneshot
+# Adjust this path if zjt is installed elsewhere.
+ExecStart=%h/.local/bin/zjt outbox flush
+Nice=10

@@ -68,6 +68,36 @@ zjt task send <task-id>          # should complete
 
 With the peer offline, `task send` must return `4`, leave the task `queued`, and enqueue it in the outbox. There is no retry storm.
 
+## Automation
+
+Optional timers keep the outbox and the event repository moving without a daemon.
+
+**systemd (Linux)**
+
+```bash
+mkdir -p ~/.config/systemd/user
+cp config/systemd/zjt-*.service config/systemd/zjt-*.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now zjt-outbox.timer zjt-sync.timer
+systemctl --user list-timers 'zjt-*'
+```
+
+**launchd (macOS)**
+
+```bash
+cp config/launchd/com.zjt.tick.plist ~/Library/LaunchAgents/
+launchctl load ~/Library/LaunchAgents/com.zjt.tick.plist
+```
+
+**NAS / cron**
+
+```cron
+*/15 * * * * $HOME/.local/bin/zjt outbox flush
+*/10 * * * * $HOME/.local/bin/zjt sync pull && $HOME/.local/bin/zjt sync push
+```
+
+Timers are no-ops when there is nothing to do: `sync pull` and `sync push` skip silently when no remote is configured.
+
 ## Packaging
 
 - v0.2 ships as a tarball plus `scripts/install.sh`. No npm package, no package manager.
