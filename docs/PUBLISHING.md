@@ -1,0 +1,76 @@
+# Publishing checklist
+
+This is the gate before the repository goes public on GitHub. It is deliberately
+manual: publishing is a human decision, not an automated one.
+
+> The canonical copy lives on the internal server. Nothing here creates or
+> pushes to a public repository by itself.
+
+## 1. Ready on this side
+
+- [ ] `bash tests/run.sh` passes locally (currently 46 checks).
+- [ ] CI is green on the latest commit.
+- [ ] `zjt --version` matches the newest tag.
+- [ ] No credentials, internal addresses, hostnames or personal paths in the tree:
+      `grep -rnE "192\.168\.|/vol[12]/|zjt\.lan|BEGIN .*PRIVATE KEY|sk-[A-Za-z0-9]{8,}" .`
+- [ ] No files over 1 MB (`find . -type f -size +1M`, excluding `.git`).
+- [ ] `git status` is clean and every commit is meant to be public.
+- [ ] LICENSE, README (4 languages), CONTRIBUTING (4), SECURITY (4),
+      CODE_OF_CONDUCT, `.github/ISSUE_TEMPLATE/`, `PULL_REQUEST_TEMPLATE.md`,
+      `CODEOWNERS`, `.github/workflows/ci.yml` are present.
+
+## 2. One-time setup on GitHub
+
+- [ ] Create `ataola/zjt`, **public**, default branch `main`, no auto-init.
+- [ ] Description: `zjt — the Swiss Army knife for AI-era workflows`.
+- [ ] Topics: `ai`, `agents`, `cli`, `tmux`, `bash`, `orchestration`,
+      `multi-agent`, `self-hosted`.
+- [ ] Branch protection on `main`: no force push, no deletion.
+- [ ] Settings → Security: enable private vulnerability reporting.
+- [ ] Actions: allow the workflows in `.github/workflows/`.
+- [ ] Optional: enable Discussions, or keep questions in issues.
+
+## 3. First push (from the Mac, after review)
+
+```bash
+git remote add github git@github.com:ataola/zjt.git
+git push github main
+git push github --tags
+git ls-remote github refs/heads/main   # read back the SHA
+```
+
+- Do **not** push from the internal server: public pushes happen from the Mac
+  with review.
+- Do **not** rewrite history or move tags that were already pushed.
+- After the first push, set `github` as the `origin` of a fresh clone for
+  contributors; keep the internal remote as `internal`.
+
+## 4. Post-push verification
+
+- [ ] README renders: logo, badges, language links, command table.
+- [ ] Issue templates and the PR template show up on "New issue" / "New PR".
+- [ ] `CI` is green on GitHub Actions (Ubuntu).
+- [ ] Tags and the release page are visible.
+- [ ] Fresh machine check:
+
+```bash
+git clone https://github.com/ataola/zjt.git ~/work/zjt
+~/work/zjt/scripts/install.sh
+zjt init --name demo && zjt doctor
+```
+
+- [ ] Container check: `docker build -t zjt:test . && docker run --rm zjt:test --version`.
+
+## 5. Known gaps (not blockers)
+
+- Homebrew tap (#16) — needs a tap repository and a Mac.
+- Native review of the Japanese and Korean translations (#13).
+- The container image is built locally; it is not published to a registry.
+
+## 6. If something leaks
+
+1. Delete the GitHub repository (first push only) or force-push a cleaned history
+   **before anyone clones it**; otherwise treat the data as public.
+2. Rotate every credential that appeared, even briefly.
+3. Record what happened in the internal archive, and add a check that would have
+   caught it.
