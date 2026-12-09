@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- `docs/GITEA.md`: how this repository uses Wiki, Projects and Packages (issues = backlog, board = view, packages = artifacts).
 - `docs/COMPATIBILITY.md`: stable contracts, deprecation process and v1.0 exit criteria.
 - `docs/INTEROP.md`: MCP/A2A position — no protocol in the core, read-only MCP server as a future extension, no A2A bridge without a named consumer.
 

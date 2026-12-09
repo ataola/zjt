@@ -162,7 +162,7 @@ zjt gate --json
 - [범위](docs/ko/SCOPE.md) · [English](docs/SCOPE.md) · [简体中文](docs/zh-CN/SCOPE.md) · [日本語](docs/ja/SCOPE.md)
 - [계약](docs/ko/CONTRACTS.md) · [English](docs/CONTRACTS.md) · [简体中文](docs/zh-CN/CONTRACTS.md) · [日本語](docs/ja/CONTRACTS.md)
 - [이식성](docs/ko/PORTABILITY.md) · [English](docs/PORTABILITY.md) · [简体中文](docs/zh-CN/PORTABILITY.md) · [日本語](docs/ja/PORTABILITY.md)
-- [로드맵](docs/ROADMAP.md)(영어) · [확장](docs/EXTENSIONS.md)(영어) · [MCP/A2A 상호운용](docs/INTEROP.md)(영어) · [호환성](docs/COMPATIBILITY.md)(영어)
+- [로드맵](docs/ROADMAP.md)(영어) · [확장](docs/EXTENSIONS.md)(영어) · [MCP/A2A 상호운용](docs/INTEROP.md)(영어) · [호환성](docs/COMPATIBILITY.md)(영어) · [Gitea 사용법](docs/GITEA.md)(영어)
 
 ## 기여
 
