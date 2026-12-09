@@ -12,7 +12,7 @@
 
 set -uo pipefail
 
-ZJT_VERSION="0.1.0"
+ZJT_VERSION="0.2.0"
 
 zjt_self_dir() {
   local s="${BASH_SOURCE[0]}" d
@@ -60,6 +60,10 @@ zjt — 多 AI 工作流入口
   rpc        跨机调用：serve|call（走 ssh，k=v 行协议）
   sync       事件仓同步：status|init|pull|push（zjt sync -h）
   wt         工作树：new|ls|done|rm（zjt wt -h）
+  outbox     派单待发队列：list|add|flush|drop（退避重试）
+  ckpt       断点：new|list|show|done|lint（正文 60 行预算）
+  gate       资源闸门：现在能不能起重活（PSI avg10）
+  heavy      重活受控运行：zjt heavy --mem 2G -- <命令>
 
 目录（都可用环境变量覆盖）:
   配置  $ZJT_CONFIG_DIR   ${XDG_CONFIG_HOME:-~/.config}/zjt

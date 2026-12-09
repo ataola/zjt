@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## v0.2.0
+
+- `outbox`：远端不可达时自动入队，5m→15m→45m→2h→6h→12h→24h 退避，`flush` 到点重发。
+- `ckpt`：断点编号（`C-XXXX`），存事件仓；`lint` 守 60 行正文预算。
+- `gate`：读 PSI avg10（io/cpu/mem）判绿黄红，红灯 exit 3；无 PSI 平台直接放行并说明。
+- `heavy`：先过闸门，再套 `MemoryMax` / `CPUQuota` / `nice` / `ionice`；无 systemd 时退回 nice。
+- `task send` 失败自动入 outbox；ssh 统一 `ConnectTimeout=5`，不再卡死。
+- 项目 logo（`assets/logo.png`）。
+
 ## v0.1.0
 
 首个可用版本：单机 + 双机一步到位。

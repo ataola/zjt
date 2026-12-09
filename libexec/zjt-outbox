@@ -1,0 +1,102 @@
+#!/usr/bin/env bash
+# zjt outbox — 派单失败后的待发队列（指数退避，不自动重试风暴）
+#
+# 用法:
+#   zjt outbox list              看待发
+#   zjt outbox add <单号> <peer> 手动入队（task send 失败时自动调用）
+#   zjt outbox flush [--force]   到点的重发；--force 忽略退避
+#   zjt outbox drop <单号>       丢弃
+#
+# 退避: 5m → 15m → 45m → 2h → 6h → 12h → 24h（封顶）
+# 队列在状态目录，不同步；单子本体在事件仓，换机器也能看到。
+set -uo pipefail
+: "${ZJT_ROOT:?请通过 zjt 调用}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+zjt_require_node
+
+OUT="$ZJT_STATE_DIR/run/outbox"
+entry() { printf '%s/%s' "$OUT" "$1"; }
+
+backoff() { # <attempts> → 秒
+  case "${1:-0}" in
+    0|1) echo 300 ;;
+    2) echo 900 ;;
+    3) echo 2700 ;;
+    4) echo 7200 ;;
+    5) echo 21600 ;;
+    6) echo 43200 ;;
+    *) echo 86400 ;;
+  esac
+}
+
+cmd_add() {
+  local id="${1:-}" peer="${2:-}" f
+  [ -n "$id" ] && [ -n "$peer" ] || { printf 'zjt outbox add: 需要 <单号> <peer>\n' >&2; exit 2; }
+  mkdir -p "$OUT"
+  f=$(entry "$id")
+  : >"$f"
+  kv_set "$f" task "$id"
+  kv_set "$f" peer "$peer"
+  kv_set "$f" attempts 0
+  kv_set "$f" next_at "$(now_epoch)"
+  kv_set "$f" added "$(now_iso)"
+  printf 'queued: %s → %s\n' "$id" "$peer"
+}
+
+cmd_list() {
+  local f n=0
+  for f in "$OUT"/*; do
+    [ -f "$f" ] || continue
+    n=$((n + 1))
+    printf '%-24s → %-10s 第 %s 次  下次 %s\n' \
+      "$(kv_get "$f" task)" "$(kv_get "$f" peer)" \
+      "$(kv_get "$f" attempts)" "$(date -d "@$(kv_get "$f" next_at)" '+%m-%d %H:%M' 2>/dev/null || kv_get "$f" next_at)"
+  done
+  [ "$n" -gt 0 ] || dim "队列空"
+}
+
+cmd_flush() {
+  local force=0
+  [ "${1:-}" = "--force" ] && force=1
+  local f id peer att next now rc
+  now=$(now_epoch)
+  for f in "$OUT"/*; do
+    [ -f "$f" ] || continue
+    id=$(kv_get "$f" task); peer=$(kv_get "$f" peer)
+    att=$(kv_get "$f" attempts); att=${att:-0}
+    next=$(kv_get "$f" next_at); next=${next:-0}
+    if [ "$force" -ne 1 ] && [ "$next" -gt "$now" ]; then
+      dim "$id 未到点"
+      continue
+    fi
+    "$ZJT_ROOT/libexec/zjt-task" send "$id" >/dev/null 2>&1
+    rc=$?
+    if [ "$rc" -eq 0 ]; then
+      rm -f "$f"
+      ok "$id 已发出"
+    else
+      att=$((att + 1))
+      kv_set "$f" attempts "$att"
+      kv_set "$f" next_at "$((now + $(backoff "$att")))"
+      warn "$id 仍不可达（第 $att 次，退避 $(backoff "$att")s）"
+    fi
+  done
+}
+
+cmd_drop() {
+  local id="${1:-}" f
+  [ -n "$id" ] || { printf 'zjt outbox drop: 需要单号\n' >&2; exit 2; }
+  f=$(entry "$id")
+  [ -f "$f" ] || { dim "队列里没有 $id"; return 0; }
+  rm -f "$f"
+  ok "已丢弃 $id"
+}
+
+case "${1:-list}" in
+  list|ls) shift || true; cmd_list ;;
+  add) shift || true; cmd_add "$@" ;;
+  flush) shift || true; cmd_flush "$@" ;;
+  drop|rm) shift || true; cmd_drop "$@" ;;
+  -h|--help|help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt outbox: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+esac

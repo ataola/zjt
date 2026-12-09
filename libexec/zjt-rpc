@@ -106,7 +106,7 @@ case "${1:-}" in
       printf 'zjt rpc: 没有配 peer.%s\n' "$peer" >&2
       exit 1
     fi
-    cat | ssh -o BatchMode=yes "$tgt" 'zjt rpc serve'
+    cat | ssh -o BatchMode=yes -o ConnectTimeout=5 "$tgt" 'zjt rpc serve'
     ;;
   -h|--help|help|"")
     sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'

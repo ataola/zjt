@@ -17,8 +17,8 @@
 | 变量 | 缺省 | 规则 |
 |---|---|---|
 | `ZJT_CONFIG_DIR` | `~/.config/zjt` | 人可以改；导出带走 |
-| `ZJT_STATE_DIR` | `~/.local/state/zjt` | 机器本地；删了回默认；不进 git |
-| `ZJT_DATA_DIR` | `~/.local/share/zjt` | 只放事件仓（`sync/`） |
+| `ZJT_STATE_DIR` | `~/.local/state/zjt` | 机器本地；删了回默认；不进 git（含 `leases/`、`run/outbox/`） |
+| `ZJT_DATA_DIR` | `~/.local/share/zjt` | 只放事件仓（`sync/`，含 `events/` `tasks/` `checkpoints/`） |
 
 任何子命令要写盘，必须先判断写的是哪一类；状态目录里不许放配置，配置目录里不许放运行数据。
 
@@ -72,7 +72,21 @@ trust = elevated
 - `proto=1` 不变；新增 op 属于兼容变更，删除或改语义必须升 proto。
 - 目录结构、事件列、配置文件键名都算公共契约，改之前先开 Issue。
 
-## 8. 提交约定
+## 8. 待发队列与断点
+
+- 待发队列在 `$ZJT_STATE_DIR/run/outbox/<单号>`：键 `task` `peer` `attempts` `next_at`。
+  退避固定 5m → 15m → 45m → 2h → 6h → 12h → 24h；`next_at` 是 epoch 秒。
+- 队列**不同步**：换机器不继承「重试到第几次」。单子本体在事件仓，换机器仍能看到。
+- 断点在 `$ZJT_DATA_DIR/sync/checkpoints/<C-XXXX>.md`，随 `zjt sync` 走。
+  编号规则 `C-` + 2 字节随机（大写）；正文预算 60 行，超出 `zjt ckpt lint` 失败。
+
+## 9. 资源闸门
+
+- `zjt gate` 只看 PSI `avg10`，阈值写死在 `config/gate.conf` 的键里（io/cpu/memory 各黄红两档）。
+- 红灯 `exit 3`；无 PSI 的平台不判断、不报错、放行。
+- `zjt heavy` 必须能「无 systemd 也能跑」：降级顺序 systemd-run scope → nice+ionice → nice。
+
+## 10. 提交约定
 
 - 一次提交一件事；`CHANGELOG.md` 记一行，说清「为什么」。
 - 改 shell 先 `bash -n`，再 `tests/run.sh`；两者都过才提交。

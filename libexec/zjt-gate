@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# zjt gate — 资源闸门：现在能不能起重活
+#
+# 用法:
+#   zjt gate              看当前压力与判定
+#   zjt gate --quiet      只返回退出码（给脚本用）
+#
+# 判据（PSI avg10）:
+#   io  ≥ 20 黄 / ≥ 50 红
+#   cpu ≥ 30 黄 / ≥ 80 红
+#   mem ≥ 20 黄 / ≥ 60 红
+# 退出码: 0 绿/黄（黄=限速跑），3 红（别起）。
+#
+# 阈值可在 $ZJT_CONFIG_DIR/gate.conf 覆盖（键名见下方默认值）。
+# 没有 PSI（macOS / 老内核）时不做判断，按 green 放行并在输出里说明。
+set -uo pipefail
+: "${ZJT_ROOT:?请通过 zjt 调用}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+
+quiet=0
+[ "${1:-}" = "--quiet" ] && quiet=1
+
+cfg() { # <key> <default>
+  local v
+  v=$(kv_get "$ZJT_CONFIG_DIR/gate.conf" "$1" 2>/dev/null || true)
+  [ -n "$v" ] && printf '%s' "$v" || printf '%s' "$2"
+}
+
+IO_Y=$(cfg io.yellow 20); IO_R=$(cfg io.red 50)
+CPU_Y=$(cfg cpu.yellow 30); CPU_R=$(cfg cpu.red 80)
+MEM_Y=$(cfg mem.yellow 20); MEM_R=$(cfg mem.red 60)
+
+avg10() { # <resource> → 数值（没有则空）
+  local f="/proc/pressure/$1"
+  [ -r "$f" ] || return 1
+  awk '{ for (i=1;i<=NF;i++) if ($i ~ /^avg10=/) { sub(/avg10=/, "", $i); print $i; exit } }' "$f"
+}
+
+verdict() { # <value> <yellow> <red> → green|yellow|red
+  awk -v v="$1" -v y="$2" -v r="$3" 'BEGIN {
+    if (v >= r) print "red"; else if (v >= y) print "yellow"; else print "green"
+  }'
+}
+
+worst=green
+rows=""
+for pair in "io $IO_Y $IO_R" "cpu $CPU_Y $CPU_R" "memory $MEM_Y $MEM_R"; do
+  set -- $pair
+  res=$1; y=$2; r=$3
+  val=$(avg10 "$res") || val=""
+  if [ -z "$val" ]; then
+    rows="${rows}${res}  不可用（没有 /proc/pressure/$res）
+"
+    continue
+  fi
+  v=$(verdict "$val" "$y" "$r")
+  rows="${rows}$(printf '%-4s avg10=%-6s %s（黄 %s / 红 %s）' "$res" "$val" "$v" "$y" "$r")
+"
+  case "$v" in
+    red) worst=red ;;
+    yellow) [ "$worst" = red ] || worst=yellow ;;
+  esac
+done
+
+if [ "$quiet" -eq 1 ]; then
+  [ "$worst" = red ] && exit 3
+  exit 0
+fi
+
+printf '%s' "$rows"
+case "$worst" in
+  green)  printf '判定: %s\n' "${C_GREEN}green${C_OFF}"; printf '可以起 3 路重活\n' ;;
+  yellow) printf '判定: %s\n' "${C_YELLOW}yellow${C_OFF}"; printf '只起 1 路，并盯着温度与 IO\n' ;;
+  red)    printf '判定: %s\n' "${C_RED}red${C_OFF}"; printf '现在别起重活（zjt gate 会拒绝；确需跑用 --force）\n' ;;
+esac
+[ "$worst" = red ] && exit 3
+exit 0

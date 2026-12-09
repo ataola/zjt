@@ -56,6 +56,33 @@ printf '\n== 布局 ==\n'
 check "layout list" "$Z" layout list
 out=$("$Z" layout list); case "$out" in *openclaw*) pass=$((pass+1)); printf 'ok   列出窗口\n';; *) fail=$((fail+1)); printf 'FAIL 没列出窗口\n';; esac
 
+printf '\n== 闸门与重活 ==\n'
+"$Z" gate >/dev/null 2>&1; rc=$?
+if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then pass=$((pass+1)); printf 'ok   gate 可运行（rc=%s）\n' "$rc"
+else fail=$((fail+1)); printf 'FAIL gate rc=%s\n' "$rc"; fi
+out=$(ZJT_NO_SYSTEMD=1 "$Z" heavy -- echo heavy-ok 2>&1)
+case "$out" in *heavy-ok*) pass=$((pass+1)); printf 'ok   heavy 执行了命令\n';; *) fail=$((fail+1)); printf 'FAIL heavy 没执行\n';; esac
+
+printf '\n== 断点 ==\n'
+cid=$("$Z" ckpt new "自测断点" | head -1)
+case "$cid" in C-*) pass=$((pass+1)); printf 'ok   建断点 %s\n' "$cid";; *) fail=$((fail+1)); printf 'FAIL 编号不对: %s\n' "$cid";; esac
+"$Z" ckpt show "$cid" | grep -q "下一步" && { pass=$((pass+1)); printf 'ok   有下一步小节\n'; } || { fail=$((fail+1)); printf 'FAIL 内容不对\n'; }
+check "ckpt lint" "$Z" ckpt lint
+"$Z" ckpt list | grep -q "$cid" && { pass=$((pass+1)); printf 'ok   list 里有它\n'; } || { fail=$((fail+1)); printf 'FAIL list 没有\n'; }
+check "ckpt done" "$Z" ckpt done "$cid"
+"$Z" ckpt show "$cid" | grep -q "状态: 完成" && { pass=$((pass+1)); printf 'ok   状态已改\n'; } || { fail=$((fail+1)); printf 'FAIL 状态没改\n'; }
+
+printf '\n== 待发队列 ==\n'
+printf 'peer.bad = no-such-host.invalid\n' >>"$ZJT_CONFIG_DIR/node.conf"
+tid2=$("$Z" task new --to echo@bad --goal "queued case" 2>/dev/null | head -1)
+"$Z" task send "$tid2" >/dev/null 2>&1; rc=$?
+[ "$rc" -eq 4 ] && { pass=$((pass+1)); printf 'ok   远端不可达返回 4\n'; } || { fail=$((fail+1)); printf 'FAIL 返回 %s\n' "$rc"; }
+"$Z" outbox list | grep -q "$tid2" && { pass=$((pass+1)); printf 'ok   已入队\n'; } || { fail=$((fail+1)); printf 'FAIL 没入队\n'; }
+check "outbox flush（仍不可达，退避）" "$Z" outbox flush
+"$Z" outbox flush >/dev/null 2>&1
+grep -q "attempts = 1" "$ZJT_STATE_DIR/run/outbox/$tid2" && { pass=$((pass+1)); printf 'ok   退避计数 +1\n'; } || { fail=$((fail+1)); printf 'FAIL 计数没加\n'; }
+check "outbox drop" "$Z" outbox drop "$tid2"
+
 printf '\n== 未知命令 ==\n'
 check_fail "未知子命令报错" "$Z" nosuchcmd
 

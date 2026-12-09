@@ -20,7 +20,7 @@ adapters/*.conf    AI CLI 的声明式描述
 | 目录 | 内容 | 谁写 | 是否跨机 |
 |---|---|---|---|
 | `$ZJT_CONFIG_DIR` | `node.conf`、`layout.conf`、`adapters/` | 人 | 用 `zjt export` 搬 |
-| `$ZJT_STATE_DIR` | `leases/`、`run/` | 机器 | **永不** |
+| `$ZJT_STATE_DIR` | `leases/`、`run/`（含 `outbox/`） | 机器 | **永不** |
 | `$ZJT_DATA_DIR/sync` | `events/`、`tasks/`、`checkpoints/` | 机器 | git |
 
 配置缺失不报错：布局回落仓库里的 `config/layout.example.conf`，这一步是「换台机器也能跑」的前提。
@@ -59,7 +59,19 @@ ts  kind  agent  parent  task  scope  note
 - 异步状态走 `zjt sync`：git 事件仓。
 - 没有 daemon，没有 HTTP，没有队列。对端不可达时派单保持 `queued` 并记事件，不做自动重放风暴。
 
-## 七、把复杂度关在门外
+## 七、失败与退避（v0.2）
+
+- 远端不可达时，单子保持 `queued`，并进 `$ZJT_STATE_DIR/run/outbox/`。
+- `zjt outbox flush` 按 5m → 15m → 45m → 2h → 6h → 12h → 24h 退避重发；`--force` 忽略退避。
+- 退避状态只在本地，不跨机：换一台机器不会继承「上次重试到第几次」。
+
+## 八、资源闸门（v0.2）
+
+- `zjt gate` 读 PSI `avg10`：io 20/50、cpu 30/80、mem 20/60（黄/红）。
+- 红灯 exit 3；没有 PSI 的平台（macOS）不判断，直接放行并说明。
+- `zjt heavy` 先过闸门，再套 `MemoryMax` / `CPUQuota` / `nice` / `ionice`；没有 systemd 就只跑 nice。
+
+## 九、把复杂度关在门外
 
 - 没有插件运行时：扩展就是「同名的可执行文件」。
 - 没有配置语言：`key = value`，注释用 `#`。

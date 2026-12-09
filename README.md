@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.png" width="120" alt="zjt logo"></p>
+
 # zjt
 
 多 AI 工作流的入口命令：一个 tmux 会话装下多个 AI CLI，跨机器交换状态，按约定分配写路权。
@@ -72,6 +74,10 @@ zjt task send <单号>
 | `zjt rpc` | 跨机调用：serve / call |
 | `zjt sync` | 事件仓：init / status / pull / push |
 | `zjt wt` | 工作树：new / ls / path / rm |
+| `zjt outbox` | 派单待发：list / add / flush / drop（5m→24h 退避） |
+| `zjt ckpt` | 断点：new / list / show / done / lint |
+| `zjt gate` | 资源闸门：PSI 判定绿 / 黄 / 红 |
+| `zjt heavy` | 重活受控：过闸门 + MemoryMax / CPUQuota + nice |
 
 ## 边界（重要）
 

@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# zjt ckpt — 断点：跨会话续接的编号，存在事件仓里，两台机器都能读
+#
+# 用法:
+#   zjt ckpt new "<标题>"    新建，返回编号（形如 C-1A2B）
+#   zjt ckpt list            列出
+#   zjt ckpt show <编号>     看内容（认 C1A2B / C-1A2B / 小写）
+#   zjt ckpt done <编号>     标记完成
+#   zjt ckpt lint [编号]     正文超过 60 行会失败
+#
+# 为什么用编号：新会话只要一句「接 #C-1A2B」就能对齐，不用复制背景。
+set -uo pipefail
+: "${ZJT_ROOT:?请通过 zjt 调用}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+zjt_require_node
+
+DIR="$(zjt_sync_dir)/checkpoints"
+
+normalize() { # C1A2B / c-1a2b / C-1A2B → C-1A2B
+  local s
+  s=$(printf '%s' "${1:-}" | tr '[:lower:]' '[:upper:]')
+  s="${s#\#}"
+  s="${s#-}"
+  s="${s#C}"
+  s="${s#-}"
+  printf 'C-%s' "$s"
+}
+
+find_file() {
+  local id f
+  id=$(normalize "$1")
+  for f in "$DIR/$id.md" "$DIR/$id"*; do
+    [ -f "$f" ] && { printf '%s' "$f"; return 0; }
+  done
+  return 1
+}
+
+cmd_new() {
+  local title="${1:-}" id f
+  [ -n "$title" ] || { printf 'zjt ckpt new: 需要标题\n' >&2; exit 2; }
+  mkdir -p "$DIR"
+  id="C-$(od -An -N2 -tx1 /dev/urandom 2>/dev/null | tr -d ' \n' | tr '[:lower:]' '[:upper:]')"
+  [ "${#id}" -gt 4 ] || id="C-$$"
+  f="$DIR/$id.md"
+  [ -f "$f" ] && { printf 'zjt ckpt new: 撞号 %s，重试一次\n' "$id" >&2; exit 1; }
+  cat >"$f" <<EOF
+# $id $title
+
+状态: 进行中
+更新: $(date +%Y-%m-%d)
+
+## 已完成
+
+- 
+
+## 下一步
+
+- 
+
+## 前置条件
+
+- 
+
+## 验收标准
+
+- 
+
+## 历史
+EOF
+  printf '%s\n' "$id"
+  dim "新会话用「接 #$id」即可对齐；写完 zjt ckpt lint"
+}
+
+cmd_list() {
+  local f
+  local n=0
+  for f in "$DIR"/*.md; do
+    [ -f "$f" ] || continue
+    n=$((n + 1))
+    printf '%-8s %-6s %s\n' \
+      "$(basename "$f" .md)" \
+      "$(grep -m1 '^状态:' "$f" | sed 's/^状态:[[:space:]]*//')" \
+      "$(head -1 "$f" | sed 's/^# [A-Za-z0-9-]* //')"
+  done
+  [ "$n" -gt 0 ] || dim "还没有断点"
+}
+
+cmd_show() {
+  local f
+  f=$(find_file "${1:-}") || { printf 'zjt ckpt: 找不到 %s\n' "${1:-}" >&2; exit 1; }
+  cat "$f"
+}
+
+cmd_done() {
+  local f
+  f=$(find_file "${1:-}") || { printf 'zjt ckpt: 找不到 %s\n' "${1:-}" >&2; exit 1; }
+  if grep -q '^状态:' "$f"; then
+    sed -i.$$ 's/^状态:.*/状态: 完成/' "$f" && rm -f "$f.$$"
+  else
+    printf '\n状态: 完成\n' >>"$f"
+  fi
+  ok "已标记完成 $(basename "$f" .md)"
+}
+
+cmd_lint() {
+  local f lines bad=0
+  local -a files
+  if [ -n "${1:-}" ]; then
+    f=$(find_file "$1") || { printf 'zjt ckpt lint: 找不到 %s\n' "$1" >&2; exit 1; }
+    files=("$f")
+  else
+    for f in "$DIR"/*.md; do [ -f "$f" ] && files+=("$f"); done
+  fi
+  [ "${#files[@]}" -gt 0 ] || { dim "没有断点可查"; return 0; }
+  for f in "${files[@]}"; do
+    lines=$(wc -l <"$f" | tr -d ' ')
+    if [ "$lines" -gt 60 ]; then
+      printf 'OVER %-8s %s 行（预算 60）\n' "$(basename "$f" .md)" "$lines"
+      bad=$((bad + 1))
+    else
+      printf 'ok   %-8s %s 行\n' "$(basename "$f" .md)" "$lines"
+    fi
+  done
+  [ "$bad" -eq 0 ] || printf '\n超预算 %d 个：把旧进度挪到 <编号>-history.md，正文只留指针\n' "$bad"
+  [ "$bad" -eq 0 ]
+}
+
+case "${1:-list}" in
+  new) shift || true; cmd_new "$@" ;;
+  list|ls) shift || true; cmd_list ;;
+  show) shift || true; cmd_show "$@" ;;
+  done) shift || true; cmd_done "$@" ;;
+  lint) shift || true; cmd_lint "$@" ;;
+  -h|--help|help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt ckpt: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+esac

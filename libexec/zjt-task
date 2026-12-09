@@ -142,10 +142,11 @@ cmd_send() {
     printf 'scope=%s\n' "$(kv_get "$f" scope)"
     printf 'goal=%s\n' "$(kv_get "$f" goal)"
     printf 'acceptance=%s\n' "$(kv_get "$f" acceptance)"
-  } | ssh -o BatchMode=yes "$tgt" 'zjt rpc serve' || {
-    printf 'zjt task: 远端不可达（%s）\n' "$tgt" >&2
+  } | ssh -o BatchMode=yes -o ConnectTimeout=5 "$tgt" 'zjt rpc serve' || {
+    printf 'zjt task: 远端不可达（%s），已入待发队列\n' "$tgt" >&2
     kv_set "$f" state queued
     zjt_event task.queued "$(zjt_node_name)" "" "$id" "" "远端不可达"
+    "$ZJT_ROOT/libexec/zjt-outbox" add "$id" "$NODE" >/dev/null 2>&1 || true
     return 4
   }
 }
