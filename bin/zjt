@@ -12,7 +12,7 @@
 
 set -uo pipefail
 
-ZJT_VERSION="0.5.0"
+ZJT_VERSION="0.6.0"
 
 zjt_self_dir() {
   local s="${BASH_SOURCE[0]}" d
