@@ -1,43 +1,47 @@
-# CONTRACTS — 动这些之前先对齐
+# Contracts
 
-## 1. 子命令 = 一个可执行文件
+> Things you must align on before changing them.
 
-- `zjt xxx` 分派到 `libexec/zjt-xxx`；找不到再看 `ZJT_EXTRA_PATH` 里的同名文件。
-- 短参数与长参数等价：`zjt -h` / `zjt --help`；新增子命令要同时在 `usage()` 与 README 登记。
-- 退出码：`0` 成功，`2` 参数错，`3` 被租约拒绝，`4` 远端不可达。别的码留给子命令自己定义。
+**English** | [简体中文](zh-CN/CONTRACTS.md) | [日本語](ja/CONTRACTS.md) | [한국어](ko/CONTRACTS.md)
 
-## 2. 配置是 k=v，不是 YAML
+## 1. A subcommand is an executable file
 
-- 一行一个 `key = value`，`#` 开头是注释；键名带点表示层级（`window.1.name`、`peer.mac`）。
-- 不用 YAML / TOML / JSON：bash 3.2 没有解析器，加一个依赖就多一种坏法。
-- 空值合法（`command =` 表示没有命令）。
+- `zjt xxx` dispatches to `libexec/zjt-xxx`; if not found, it searches `ZJT_EXTRA_PATH`.
+- Short and long flags are equivalent: `zjt -h` / `zjt --help`. New subcommands must be registered in both `usage()` and `README.md`.
+- Exit codes: `0` success, `2` usage error, `3` denied by lease or red gate, `4` peer unreachable. Anything else is subcommand-specific.
 
-## 3. 三个目录不许混
+## 2. Configuration is `key = value`
 
-| 变量 | 缺省 | 规则 |
+- One `key = value` per line; `#` starts a comment; dotted keys express hierarchy (`window.1.name`, `peer.mac`).
+- No YAML/TOML/JSON: bash 3.2 has no parser, and one dependency is one more way to break.
+- Empty values are valid (`command =` means no command).
+
+## 3. Three directories must not be mixed
+
+| Variable | Default | Rule |
 |---|---|---|
-| `ZJT_CONFIG_DIR` | `~/.config/zjt` | 人可以改；导出带走 |
-| `ZJT_STATE_DIR` | `~/.local/state/zjt` | 机器本地；删了回默认；不进 git（含 `leases/`、`run/outbox/`） |
-| `ZJT_DATA_DIR` | `~/.local/share/zjt` | 只放事件仓（`sync/`，含 `events/` `tasks/` `checkpoints/`） |
+| `ZJT_CONFIG_DIR` | `~/.config/zjt` | Humans edit it; `zjt export` moves it |
+| `ZJT_STATE_DIR` | `~/.local/state/zjt` | Machine-local; delete to reset; never in git (`leases/`, `run/outbox/`) |
+| `ZJT_DATA_DIR` | `~/.local/share/zjt` | Only the event repository (`sync/`, including `events/ tasks/ checkpoints/`) |
 
-任何子命令要写盘，必须先判断写的是哪一类；状态目录里不许放配置，配置目录里不许放运行数据。
+Any subcommand that writes must decide which category it is writing; configuration never goes into the state directory and runtime data never goes into the config directory.
 
-## 4. 事件格式冻结
+## 4. Event format is frozen
 
 ```
 ts \t kind \t agent \t parent \t task \t scope \t note
 ```
 
-- `ts` 是 UTC ISO8601；`kind` 见下表；空字段也必须占位。
-- 值里禁止制表符、换行；写入前由 `zjt_event` 替换成空格。
-- 加新 `kind` 可以，改列顺序不行。
+- `ts` is UTC ISO 8601; `kind` is listed below; empty fields still occupy a column.
+- Values may not contain tabs or newlines; `zjt_event` replaces them with spaces.
+- New `kind` values are fine; reordering columns is not.
 
-| kind | 含义 |
+| kind | Meaning |
 |---|---|
-| `start` / `done` / `block` / `note` | agent 状态 |
-| `task.new` / `task.run` / `task.done` / `task.failed` / `task.queued` | 单子生命周期 |
+| `start` / `done` / `block` / `note` | Agent state |
+| `task.new` / `task.run` / `task.done` / `task.failed` / `task.queued` | Task lifecycle |
 
-## 5. 适配器
+## 5. Adapters
 
 ```ini
 name = claude
@@ -49,47 +53,53 @@ env_pass = ANTHROPIC_API_KEY
 trust = elevated
 ```
 
-- `oneshot.args` 按空白拆参数，**`{prompt}` 必须独占一个参数**（拼进字符串会拆坏带空格的目标）。
-- `env_pass` 只做提示，zjt 不存值、不读取值。
-- `trust`：`untrusted`（只跑公开内容）/ `standard` / `elevated`（可碰内网与密钥）。
+- `oneshot.args` is split on whitespace, and **`{prompt}` must be a whole argument** (embedding it in a string breaks prompts containing spaces).
+- `env_pass` is advisory only. zjt neither stores nor reads the value.
+- `trust`: `untrusted` (public content only) / `standard` / `elevated` (may touch internal networks and credentials).
 
-## 6. rpc 协议
+## 6. RPC protocol
 
-请求与回执都是 k=v 行；请求第一行必须是 `op=`，回执第一行必须是 `ok=1` 或 `ok=0`。
+Requests and replies are `k=v` lines. A request starts with `op=`; a reply starts with `ok=1` or `ok=0`.
 
-| op | 入参 | 说明 |
+| op | Input | Notes |
 |---|---|---|
-| `ping` | — | 探活 |
-| `capabilities` | — | 节点名、proto、os、mux、cgroups |
-| `status` | — | 对端注册表 |
-| `lease.take` | `scope` `holder` `ttl` | 被拒回 `ok=0` |
+| `ping` | — | Liveness |
+| `capabilities` | — | Node name, proto, OS, mux, cgroups |
+| `status` | — | Peer registry |
+| `lease.take` | `scope` `holder` `ttl` | Denial replies `ok=0` |
 | `lease.free` | `scope` `holder` | |
-| `task.dispatch` | `id` `to` `scope` `goal` `acceptance` | 落单并立即执行 |
+| `task.dispatch` | `id` `to` `scope` `goal` `acceptance` | Stores the task and runs it |
 
-## 7. 版本与兼容
+## 7. Versioning and compatibility
 
-- 版本号只在 `bin/zjt` 的 `ZJT_VERSION`；发版打 `v*` tag。
-- `proto=1` 不变；新增 op 属于兼容变更，删除或改语义必须升 proto。
-- 目录结构、事件列、配置文件键名都算公共契约，改之前先开 Issue。
+- The version lives only in `ZJT_VERSION` inside `bin/zjt`; releases are `v*` tags.
+- `proto=1` stays stable. Adding an op is compatible; removing or changing semantics requires a new proto version.
+- Directory layout, event columns, and config keys are public contracts. Open an issue before changing them.
 
-## 8. 待发队列与断点
+## 8. Outbox and checkpoints
 
-- 待发队列在 `$ZJT_STATE_DIR/run/outbox/<单号>`：键 `task` `peer` `attempts` `next_at`。
-  退避固定 5m → 15m → 45m → 2h → 6h → 12h → 24h；`next_at` 是 epoch 秒。
-- 队列**不同步**：换机器不继承「重试到第几次」。单子本体在事件仓，换机器仍能看到。
-- 断点在 `$ZJT_DATA_DIR/sync/checkpoints/<C-XXXX>.md`，随 `zjt sync` 走。
-  编号规则 `C-` + 2 字节随机（大写）；正文预算 60 行，超出 `zjt ckpt lint` 失败。
+- Outbox entries live in `$ZJT_STATE_DIR/run/outbox/<task-id>` with `task`, `peer`, `attempts`, `next_at`.
+  Backoff is fixed: 5m → 15m → 45m → 2h → 6h → 12h → 24h; `next_at` is epoch seconds.
+- The queue is **not synced**: another machine does not inherit retry counts. Task files are synced, so the task itself is visible.
+- Checkpoints live in `$ZJT_DATA_DIR/sync/checkpoints/<C-XXXX>.md` and travel with `zjt sync`.
+  IDs are `C-` plus two random bytes in uppercase. The body budget is 60 lines; `zjt ckpt lint` fails when exceeded.
 
-## 9. 资源闸门
+## 9. Resource gate
 
-- `zjt gate` 只看 PSI `avg10`，阈值写死在 `config/gate.conf` 的键里（io/cpu/memory 各黄红两档）。
-- 红灯 `exit 3`；无 PSI 的平台不判断、不报错、放行。
-- `zjt heavy` 必须能「无 systemd 也能跑」：降级顺序 systemd-run scope → nice+ionice → nice。
+- `zjt gate` reads PSI `avg10` only; thresholds are keys in `config/gate.conf` (yellow/red per resource).
+- Red exits with `3`; platforms without PSI are not judged and do not fail.
+- `zjt heavy` must work without systemd: systemd-run scope → nice + ionice → nice.
 
-## 10. 提交约定
+## 10. JSON output
 
-- 一次提交一件事；`CHANGELOG.md` 记一行，说清「为什么」。
-- 改 shell 先 `bash -n`，再 `tests/run.sh`；两者都过才提交。
-- 不往仓库里放凭据、内网地址、个人路径。
+- `--json` prints a single JSON value on stdout and nothing else on stdout.
+- No `jq` or Python is required to produce it. Numbers stay numbers; missing values are `null`.
+- JSON is an output format only; the on-disk format remains `key = value` and TSV.
 
-最后核对：2026-12-09
+## 11. Commit conventions
+
+- One topic per commit; note the "why" in `CHANGELOG.md`.
+- After changing shell code, run `bash -n` and `tests/run.sh`; both must pass before committing.
+- Never put credentials, internal addresses, or personal paths in the repository.
+
+Last verified: 2026-12-09.

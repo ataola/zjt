@@ -71,7 +71,29 @@ cmd_new() {
 }
 
 cmd_list() {
-  local f id st to
+  local f id st to json=0 first=1
+  [ "${1:-}" = "--json" ] && json=1
+  if [ "$json" -eq 1 ]; then
+    printf '['
+    for f in "$(zjt_tasks_dir)"/*.task; do
+      [ -f "$f" ] || continue
+      [ "$first" -eq 1 ] || printf ','
+      first=0
+      printf '{%s,%s,%s,%s,%s,%s,%s,%s,%s,%s}' \
+        "$(json_field id "$(kv_get "$f" id)")" \
+        "$(json_field to "$(kv_get "$f" to)")" \
+        "$(json_field from "$(kv_get "$f" from)")" \
+        "$(json_field scope "$(kv_get "$f" scope)")" \
+        "$(json_field state "$(kv_get "$f" state)")" \
+        "$(json_field goal "$(kv_get "$f" goal)")" \
+        "$(json_field acceptance "$(kv_get "$f" acceptance)")" \
+        "$(json_field created "$(kv_get "$f" created)")" \
+        "$(json_field finished "$(kv_get "$f" finished)")" \
+        "$(json_field result "$(kv_get "$f" result)")"
+    done
+    printf ']\n'
+    return 0
+  fi
   local any=0
   for f in "$(zjt_tasks_dir)"/*.task; do
     [ -f "$f" ] || continue

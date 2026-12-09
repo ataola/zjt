@@ -55,20 +55,40 @@ cmd_init() {
 }
 
 cmd_status() {
-  need_git
-  [ -d "$SD/.git" ] || { dim "事件仓未初始化（zjt sync init --local）"; return 0; }
-  printf '仓: %s\n' "$SD"
-  printf '分支: %s\n' "$(git -C "$SD" rev-parse --abbrev-ref HEAD 2>/dev/null)"
-  printf '远端: %s\n' "$(git -C "$SD" remote get-url origin 2>/dev/null || echo '（无）')"
-  local dirty
+  local json=0 branch remote dirty events ahead="" behind=""
+  [ "${1:-}" = "--json" ] && json=1
+  if [ ! -d "$SD/.git" ]; then
+    if [ "$json" -eq 1 ]; then
+      printf '{"initialized":false,"repo":"%s"}\n' "$(json_str "$SD")"
+    else
+      dim "事件仓未初始化（zjt sync init --local）"
+    fi
+    return 0
+  fi
+  branch=$(git -C "$SD" rev-parse --abbrev-ref HEAD 2>/dev/null)
+  remote=$(git -C "$SD" remote get-url origin 2>/dev/null || true)
   dirty=$(git -C "$SD" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
-  [ "$dirty" -eq 0 ] && ok "工作区干净" || warn "$dirty 个未提交改动"
-  if git -C "$SD" remote get-url origin >/dev/null 2>&1; then
+  events=$(find "$(zjt_events_dir)" -type f -name '*.tsv' 2>/dev/null | wc -l | tr -d ' ')
+  if [ -n "$remote" ] && git -C "$SD" rev-parse '@{u}' >/dev/null 2>&1; then
     local ab
     ab=$(git -C "$SD" rev-list --left-right --count '@{u}...HEAD' 2>/dev/null || true)
-    [ -n "$ab" ] && printf '落后/领先: %s\n' "$ab"
+    behind=$(printf '%s' "$ab" | awk '{print $1}')
+    ahead=$(printf '%s' "$ab" | awk '{print $2}')
   fi
-  printf '事件文件: %s 个\n' "$(find "$(zjt_events_dir)" -type f -name '*.tsv' 2>/dev/null | wc -l | tr -d ' ')"
+  if [ "$json" -eq 1 ]; then
+    printf '{%s,%s,%s,%s,%s,%s}\n' \
+      '"initialized":true' "$(json_field repo "$SD")" "$(json_field branch "$branch")" \
+      "$(json_field remote "$remote")" \
+      "$(printf '"dirty":%s' "$(json_num "$dirty")")" \
+      "$(printf '"events":%s' "$(json_num "$events")")"
+    return 0
+  fi
+  printf '仓: %s\n' "$SD"
+  printf '分支: %s\n' "$branch"
+  printf '远端: %s\n' "${remote:-（无）}"
+  [ "$dirty" -eq 0 ] && ok "工作区干净" || warn "$dirty 个未提交改动"
+  [ -n "$behind" ] && printf '落后/领先: %s/%s\n' "$behind" "${ahead:-0}"
+  printf '事件文件: %s 个\n' "$events"
 }
 
 cmd_pull() {

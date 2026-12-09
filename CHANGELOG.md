@@ -1,30 +1,53 @@
-# CHANGELOG
+# Changelog
 
-## v0.2.1
+All notable changes to this project are documented in this file.
 
-- 补 `config/gate.example.conf`，安装时写一份到配置目录。
-- 版本号 0.2.1（v0.2.0 标签早于上面两个文件，不移动已推送的标签）。
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## v0.2.0
+## [Unreleased]
 
-- `outbox`：远端不可达时自动入队，5m→15m→45m→2h→6h→12h→24h 退避，`flush` 到点重发。
-- `ckpt`：断点编号（`C-XXXX`），存事件仓；`lint` 守 60 行正文预算。
-- `gate`：读 PSI avg10（io/cpu/mem）判绿黄红，红灯 exit 3；无 PSI 平台直接放行并说明。
-- `heavy`：先过闸门，再套 `MemoryMax` / `CPUQuota` / `nice` / `ionice`；无 systemd 时退回 nice。
-- `task send` 失败自动入 outbox；ssh 统一 `ConnectTimeout=5`，不再卡死。
-- 项目 logo（`assets/logo.png`）。
+### Added
 
-## v0.1.0
+- `--json` output for `agent status`, `task list`, `outbox list`, `sync status` and `gate`.
 
-首个可用版本：单机 + 双机一步到位。
+## [0.2.1] - 2026-12-09
 
-- 薄壳 `bin/zjt` + `libexec/zjt-*`，bash 3.2 兼容（macOS 自带 bash 能跑）。
-- `init` / `export` / `init --import`：换机器只搬配置，身份重新生成。
-- `doctor`：bash / tar / git / ssh / tmux / 目录 / 节点 / 同步仓 / 适配器 / cgroup 一次说清。
-- `layout`：tmux 固定布局，缺 tmux 时降级为 headless。
-- `adapter`：声明式适配器（claude / codex / opencode / pi / generic），`{prompt}` 按参数替换。
-- `agent` / `task` / `lease`：登记、派单、写路权；事件落追加日志。
-- `rpc`：k=v 行协议，ssh 调用；本地与远端同一套动作。
-- `sync`：事件仓 git 同步，每节点只写自己的目录，rebase 不冲突。
-- `wt`：工作树隔离。
-- 测试：`tests/run.sh` 在临时目录跑全流程，不碰真实配置。
+### Added
+
+- `config/gate.example.conf`; the installer now writes it to the config directory.
+
+### Fixed
+
+- Version bumped to 0.2.1 because the `v0.2.0` tag predates these files. Pushed tags are never moved.
+
+## [0.2.0] - 2026-12-09
+
+### Added
+
+- `outbox`: unreachable peers enqueue the task and retry with backoff 5m → 15m → 45m → 2h → 6h → 12h → 24h; `flush --force` bypasses it.
+- `ckpt`: numbered checkpoints (`C-XXXX`) stored in the synced event repository; `lint` enforces a 60-line body budget.
+- `gate`: PSI `avg10` verdict for io/cpu/memory (green/yellow/red); red exits with 3; platforms without PSI pass through with a note.
+- `heavy`: gate check followed by `MemoryMax` / `CPUQuota` / `nice` / `ionice`; falls back to `nice` without systemd.
+- `task send` now enqueues on failure; SSH calls use `ConnectTimeout=5`.
+- Project logo (`assets/logo.png`).
+
+## [0.1.0] - 2026-12-09
+
+### Added
+
+- Thin `bin/zjt` dispatcher plus `libexec/zjt-*` subcommands, compatible with bash 3.2.
+- `init` / `export` / `init --import`: move configuration between machines, regenerate identity.
+- `doctor`: checks bash, tools, directories, node identity, sync repository, adapters and cgroups.
+- `layout`: fixed tmux layout, headless fallback.
+- `adapter`: declarative adapters (claude, codex, opencode, pi, generic) with whole-argument `{prompt}` substitution.
+- `agent` / `task` / `lease`: registry, dispatch and advisory write leases backed by an append-only event log.
+- `rpc`: `k=v` protocol over SSH; local and remote agents use the same operations.
+- `sync`: git event repository; each node writes only its own directory, so rebases never conflict.
+- `wt`: worktree isolation.
+- `tests/run.sh`: full flow in a temporary HOME, never touching real configuration.
+
+[Unreleased]: https://github.com/ataola/zjt/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/ataola/zjt/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/ataola/zjt/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/ataola/zjt/releases/tag/v0.1.0

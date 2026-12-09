@@ -1,0 +1,76 @@
+# 可搬性
+
+> 目標: Linux / macOS / NAS で「clone → init → doctor → 使える」。root も同一ユーザー名も不要です。
+
+[English](../PORTABILITY.md) | [简体中文](../zh-CN/PORTABILITY.md) | **日本語** | [한국어](../ko/PORTABILITY.md)
+
+## 必須要件
+
+| 項目 | 要件 | 無い場合 |
+|---|---|---|
+| bash | 3.2+ | 入口が起動しない（連想配列も `mapfile` も使わない） |
+| coreutils | `date` `od` `tar` `awk` `tr` `find` | イベントと設定の読み書きが壊れる |
+| 書き込み可能なディレクトリ | 3 つの `ZJT_*_DIR` | `doctor` が失敗を報告 |
+
+## 任意の能力
+
+| 能力 | 無い場合の降格 |
+|---|---|
+| `tmux` | レイアウトセッション無し。`agent` / `task` / `lease` / `rpc` は動作 |
+| `screen` | 同上。自動引き継ぎは未実装（v0.3） |
+| `git` | 単一マシンのみ。`sync` 不可 |
+| `ssh` | 単一マシンのみ。`peer.*` と遠隔 `task send` 不可 |
+| cgroup | `doctor` が警告。リソース制限なし |
+
+## プラットフォーム別
+
+### Linux
+
+- 標準パスで動きます。NAS では `ZJT_STATE_DIR` と `ZJT_DATA_DIR` をデータボリュームへ。
+- 任意: systemd user timer で `zjt sync pull`。
+
+### macOS
+
+- 標準 bash は 3.2 です。`mapfile`、連想配列、`${var,,}` は**使えません**（`tests/run.sh` が検出します）。
+- `readlink -f` は存在しません。`bin/zjt` はループでシンボリックリンクを解決します。
+- `date -u +%Y-%m-%dT%H:%M:%SZ` は動きます。GNU 専用フラグは使わないでください。
+
+### NAS（Synology / TrueNAS / OMV）
+
+- SSH が既定で無効な場合があります。有効化後、非対話シェルの `PATH` に `zjt` があるか確認してください。最も安全なのは `node.conf` に絶対パスを書くか、相手側で `command="/usr/local/bin/zjt rpc serve"` を指定することです。
+- ホームディレクトリが永続化されない場合があります。`ZJT_STATE_DIR` と `ZJT_DATA_DIR` をボリュームへ。
+- tmux は通常無く、レイアウトセッションが無いのは想定内です。
+- 標準のタスクスケジューラで `zjt sync pull && zjt sync push` を実行してください。cron 以外は入れません。
+
+## 新しいマシンへの移行（3 ステップ）
+
+```bash
+# 旧マシン
+zjt export -o /tmp/zjt-node.tar.gz
+
+# 新マシン
+zjt init --import /tmp/zjt-node.tar.gz --name newbox
+zjt doctor
+```
+
+- バンドルには `node.conf`、`layout.conf`、`adapters/` だけが入り、**資格情報は入りません**。
+- 取り込み時にノード ID を再生成し、`doctor` が ID が 1 つだけか確認します。
+- 新しい環境に合わせて相手先を更新します: `peer.<name> = <ssh target>`。
+
+## 2 台構成の受け入れ確認
+
+```bash
+printf 'op=ping\n'         | zjt rpc call server
+printf 'op=capabilities\n' | zjt rpc call server
+zjt task new --to echo@server --goal "hello"
+zjt task send <task-id>          # 完了するはず
+```
+
+相手がオフラインなら、`task send` は `4` を返し、タスクは `queued` のままアウトボックスに入ります。再試行の嵐は起きません。
+
+## パッケージング
+
+- v0.2 は tarball と `scripts/install.sh` のみ。npm パッケージもパッケージマネージャ依存もありません。
+- 将来: brew tap（v0.3）、Docker は NAS の利便性用で、主経路にはしません。
+
+最終確認: 2026-12-09。

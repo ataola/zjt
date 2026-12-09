@@ -119,6 +119,13 @@ zjt_adapter_get() { # <name> <key>
 
 # ---- 输出 -------------------------------------------------------------------
 
+# JSON 字符串转义（v0.2+ 的 --json）。不引入 jq，值只做最小转义。
+json_str() { printf '%s' "$1" | tr -d '\n\r' | sed 's/\\/\\\\/g; s/"/\\"/g'; }
+json_field() { printf '"%s":"%s"' "$1" "$(json_str "$2")"; }
+json_num() { # <value>；空值输出 null
+  if [ -n "${1:-}" ]; then printf '%s' "$1"; else printf 'null'; fi
+}
+
 if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
   C_DIM=$'\033[2m'; C_RED=$'\033[31m'; C_GREEN=$'\033[32m'; C_YELLOW=$'\033[33m'; C_OFF=$'\033[0m'
 else

@@ -67,6 +67,22 @@ case "${1:-status}" in
   status)
     shift || true
     rows=$(zjt_registry)
+    if [ "${1:-}" = "--json" ]; then
+      printf '['
+      first=1
+      while IFS='	' read -r a st ts task note; do
+        [ -n "$a" ] || continue
+        [ "$first" -eq 1 ] || printf ','
+        first=0
+        printf '{%s,%s,%s,%s,%s}' \
+          "$(json_field agent "$a")" "$(json_field state "$st")" \
+          "$(json_field ts "$ts")" "$(json_field task "$task")" "$(json_field note "$note")"
+      done <<EOF
+$rows
+EOF
+      printf ']\n'
+      exit 0
+    fi
     if [ -z "$rows" ]; then dim "还没有登记"; exit 0; fi
     printf '%-12s %-6s %-20s %s\n' AGENT STATE LAST NOTE
     printf '%s\n' "$rows" | while IFS='	' read -r a st ts task note; do

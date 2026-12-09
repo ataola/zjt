@@ -1,0 +1,77 @@
+# 可移植性
+
+> 目标：Linux / macOS / NAS 上「clone → init → doctor → 能用」，不要求 root，不要求同一个用户名。
+
+[English](../PORTABILITY.md) | **简体中文** | [日本語](../ja/PORTABILITY.md) | [한국어](../ko/PORTABILITY.md)
+
+## 硬性要求
+
+| 项 | 要求 | 缺了会怎样 |
+|---|---|---|
+| bash | 3.2+ | 入口直接不启动（不用关联数组、不用 `mapfile`） |
+| coreutils | `date` `od` `tar` `awk` `tr` `find` | 事件与配置读写失效 |
+| 可写目录 | 三个 `ZJT_*_DIR` | `doctor` 报失败 |
+
+## 可选能力
+
+| 能力 | 缺了降级成 |
+|---|---|
+| `tmux` | 无布局会话；`agent` / `task` / `lease` / `rpc` 照常 |
+| `screen` | 同上；自动接管尚未实现（v0.3） |
+| `git` | 只能单机；`sync` 不可用 |
+| `ssh` | 只能单机；`peer.*` 与远端 `task send` 不可用 |
+| cgroup | `doctor` 提示；不做资源限制 |
+
+## 平台清单
+
+### Linux
+
+- 标准路径即可；NAS 上把 `ZJT_STATE_DIR`、`ZJT_DATA_DIR` 指到数据卷。
+- 可选：systemd user timer 跑 `zjt sync pull`。
+
+### macOS
+
+- 自带 bash 是 3.2：**不要用** `mapfile`、关联数组、`${var,,}`（`tests/run.sh` 会挡住）。
+- `readlink -f` 不存在；`bin/zjt` 用循环解析软链。
+- `date -u +%Y-%m-%dT%H:%M:%SZ` 可用；不要用 GNU 专有参数。
+
+### NAS（Synology / TrueNAS / OMV）
+
+- SSH 可能默认关闭。开启后确认非交互 shell 的 `PATH` 里有 `zjt`。
+  最稳的是在 `node.conf` 记录绝对路径，或在对端写 `command="/usr/local/bin/zjt rpc serve"`。
+- 家目录可能不持久：`ZJT_STATE_DIR`、`ZJT_DATA_DIR` 指到卷上。
+- 通常没有 tmux，没有布局会话是预期行为。
+- 用自带的任务计划跑 `zjt sync pull && zjt sync push`，不要装 cron 之外的东西。
+
+## 换机流程（三步）
+
+```bash
+# 旧机
+zjt export -o /tmp/zjt-node.tar.gz
+
+# 新机
+zjt init --import /tmp/zjt-node.tar.gz --name newbox
+zjt doctor
+```
+
+- 包内只有 `node.conf`、`layout.conf`、`adapters/`，**没有凭据**。
+- 导入会重新生成节点 id；`doctor` 会核对只有一个 id。
+- 按新环境改对端地址：`peer.<名字> = <ssh 目标>`。
+
+## 双机验收
+
+```bash
+printf 'op=ping\n'         | zjt rpc call server
+printf 'op=capabilities\n' | zjt rpc call server
+zjt task new --to echo@server --goal "hello"
+zjt task send <单号>          # 应完成
+```
+
+对端离线时，`task send` 必须返回 `4`、任务保持 `queued`、并进待发队列；不会重试风暴。
+
+## 打包
+
+- v0.2 只有 tarball + `scripts/install.sh`；不发 npm 包，不依赖包管理器。
+- 后续：brew tap（v0.3）、Docker 只作为 NAS 便利入口，永不作为主路径。
+
+最后核对：2026-12-09。

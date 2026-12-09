@@ -18,7 +18,11 @@ set -uo pipefail
 . "$ZJT_ROOT/lib/zjt_lib.sh"
 
 quiet=0
-[ "${1:-}" = "--quiet" ] && quiet=1
+json=0
+case "${1:-}" in
+  --quiet) quiet=1 ;;
+  --json) json=1 ;;
+esac
 
 cfg() { # <key> <default>
   local v
@@ -28,7 +32,7 @@ cfg() { # <key> <default>
 
 IO_Y=$(cfg io.yellow 20); IO_R=$(cfg io.red 50)
 CPU_Y=$(cfg cpu.yellow 30); CPU_R=$(cfg cpu.red 80)
-MEM_Y=$(cfg mem.yellow 20); MEM_R=$(cfg mem.red 60)
+MEM_Y=$(cfg memory.yellow "$(cfg mem.yellow 20)"); MEM_R=$(cfg memory.red "$(cfg mem.red 60)")
 
 avg10() { # <resource> → 数值（没有则空）
   local f="/proc/pressure/$1"
@@ -44,10 +48,16 @@ verdict() { # <value> <yellow> <red> → green|yellow|red
 
 worst=green
 rows=""
+v_io=""; v_cpu=""; v_mem=""
 for pair in "io $IO_Y $IO_R" "cpu $CPU_Y $CPU_R" "memory $MEM_Y $MEM_R"; do
   set -- $pair
   res=$1; y=$2; r=$3
   val=$(avg10 "$res") || val=""
+  case "$res" in
+    io) v_io="$val" ;;
+    cpu) v_cpu="$val" ;;
+    memory) v_mem="$val" ;;
+  esac
   if [ -z "$val" ]; then
     rows="${rows}${res}  不可用（没有 /proc/pressure/$res）
 "
@@ -63,6 +73,14 @@ for pair in "io $IO_Y $IO_R" "cpu $CPU_Y $CPU_R" "memory $MEM_Y $MEM_R"; do
 done
 
 if [ "$quiet" -eq 1 ]; then
+  [ "$worst" = red ] && exit 3
+  exit 0
+fi
+
+if [ "$json" -eq 1 ]; then
+  printf '{"io":%s,"cpu":%s,"memory":%s,"verdict":"%s","thresholds":{"io_yellow":%s,"io_red":%s,"cpu_yellow":%s,"cpu_red":%s,"memory_yellow":%s,"memory_red":%s}}\n' \
+    "$(json_num "$v_io")" "$(json_num "$v_cpu")" "$(json_num "$v_mem")" "$worst" \
+    "$IO_Y" "$IO_R" "$CPU_Y" "$CPU_R" "$MEM_Y" "$MEM_R"
   [ "$worst" = red ] && exit 3
   exit 0
 fi

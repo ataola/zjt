@@ -83,6 +83,25 @@ check "outbox flush（仍不可达，退避）" "$Z" outbox flush
 grep -q "attempts = 1" "$ZJT_STATE_DIR/run/outbox/$tid2" && { pass=$((pass+1)); printf 'ok   退避计数 +1\n'; } || { fail=$((fail+1)); printf 'FAIL 计数没加\n'; }
 check "outbox drop" "$Z" outbox drop "$tid2"
 
+printf '\n== JSON 输出 ==\n'
+if command -v python3 >/dev/null 2>&1; then
+  check_json() { # <描述> <命令...>
+    local d="$1"; shift
+    if "$@" 2>/dev/null | python3 -c 'import sys,json; json.load(sys.stdin)' >/dev/null 2>&1; then
+      pass=$((pass+1)); printf 'ok   %s\n' "$d"
+    else
+      fail=$((fail+1)); printf 'FAIL %s\n' "$d"
+    fi
+  }
+  check_json "agent status --json" "$Z" agent status --json
+  check_json "task list --json" "$Z" task list --json
+  check_json "outbox list --json" "$Z" outbox list --json
+  check_json "sync status --json" "$Z" sync status --json
+  check_json "gate --json" "$Z" gate --json
+else
+  printf 'skip python3 不可用，跳过 JSON 校验\n'
+fi
+
 printf '\n== 未知命令 ==\n'
 check_fail "未知子命令报错" "$Z" nosuchcmd
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability
+    about: Do not open a public issue. Read SECURITY.md and report privately.
+    url: https://github.com/ataola/zjt/security/policy
+  - name: Documentation
+    about: Architecture, contracts, portability, scope.
+    url: https://github.com/ataola/zjt#documentation

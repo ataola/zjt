@@ -44,7 +44,24 @@ cmd_add() {
 }
 
 cmd_list() {
-  local f n=0
+  local f n=0 json=0 first=1
+  [ "${1:-}" = "--json" ] && json=1
+  if [ "$json" -eq 1 ]; then
+    printf '['
+    for f in "$OUT"/*; do
+      [ -f "$f" ] || continue
+      [ "$first" -eq 1 ] || printf ','
+      first=0
+      printf '{%s,%s,%s,%s,%s}' \
+        "$(json_field task "$(kv_get "$f" task)")" \
+        "$(json_field peer "$(kv_get "$f" peer)")" \
+        "$(printf '"attempts":%s' "$(json_num "$(kv_get "$f" attempts)")")" \
+        "$(printf '"next_at":%s' "$(json_num "$(kv_get "$f" next_at)")")" \
+        "$(json_field added "$(kv_get "$f" added)")"
+    done
+    printf ']\n'
+    return 0
+  fi
   for f in "$OUT"/*; do
     [ -f "$f" ] || continue
     n=$((n + 1))
@@ -93,7 +110,7 @@ cmd_drop() {
 }
 
 case "${1:-list}" in
-  list|ls) shift || true; cmd_list ;;
+  list|ls) shift || true; cmd_list "$@" ;;
   add) shift || true; cmd_add "$@" ;;
   flush) shift || true; cmd_flush "$@" ;;
   drop|rm) shift || true; cmd_drop "$@" ;;

@@ -1,35 +1,37 @@
-# SCOPE — 做什么 / 不做什么
+# Scope
 
-> 一句话：zjt 是**入口与协作层**。被它调起的 AI 与服务，都不归它管。
+> One sentence: zjt is an **entry point and collaboration layer**. The tools and services it launches are not its responsibility.
 
-## 做
+**English** | [简体中文](zh-CN/SCOPE.md) | [日本語](ja/SCOPE.md) | [한국어](ko/SCOPE.md)
 
-| 内容 | 说明 |
+## In scope
+
+| Area | What it does |
 |---|---|
-| 会话布局 | tmux 固定窗口；没有 tmux 时降级为 headless |
-| 适配器 | 声明式描述任意 AI CLI 的一次性调用 |
-| 状态 | 谁在干什么、单子派给谁、回执与卡点 |
-| 写路权 | 按 scope 的约定式租约 |
-| 跨机 | ssh 调 rpc + git 事件仓 |
-| 工作树 | 一任务一隔离目录 |
-| 体检与迁移 | `doctor`、`export` / `init --import` |
+| Session layout | Fixed tmux windows; headless when tmux is absent |
+| Adapters | Declarative description of any AI CLI's one-shot call |
+| State | Who is working on what, which task went where, receipts and blocks |
+| Write leases | Advisory per-scope locks |
+| Cross-machine | SSH `rpc` plus a git event repository |
+| Worktrees | One isolated directory per task |
+| Health and migration | `doctor`, `export` / `init --import` |
 
-## 不做
+## Out of scope
 
-| 不做 | 为什么 |
+| Not doing | Why |
 |---|---|
-| 管各 AI 工具自己的配置 | 那是它们自己的事；zjt 只描述「怎么起」 |
-| 存凭据 | 适配器只写环境变量名；值由用户 shell 提供 |
-| 拥有面板 / 服务 / 告警 | 它们不进这个仓；需要就做成扩展子命令 |
-| 强制互斥 | 租约是约定；强制靠工作树与文件权限 |
-| 自动选模型 / 自动降级 | 中途换模型会漂，还可能降信任级 |
-| 分布式共识 | 单用户、少节点，本地文件即权威 |
-| 引入运行时依赖 | bash 3.2 + coreutils 是硬上限 |
+| Managing each AI tool's own config | That belongs to the tool; zjt only describes how to launch it |
+| Storing credentials | Adapters name environment variables; the user's shell provides values |
+| Owning dashboards, services, alerting | They do not belong in this repository; use an extension subcommand |
+| Enforced mutual exclusion | Leases are advisory; enforcement is worktrees and file permissions |
+| Automatic model selection or fallback | Switching models mid-task drifts behavior and can lower the trust level |
+| Distributed consensus | Single user, few nodes; a local file is the authority |
+| Adding runtime dependencies | bash 3.2 + coreutils is a hard ceiling |
 
-## 判据：这个功能该进 zjt 吗
+## Does a feature belong in zjt?
 
-1. 它是不是「多个工具/机器之间的一步」？是 → 可能进；不是 → 回它自己的项目。
-2. 换台机器还用得上吗？用不上 → 写进扩展目录，不进主仓。
-3. 会让 `zjt` 起不来或变慢吗？会 → 重新想，或做成按需子命令。
+1. Is it a step *between* tools or machines? If not, it belongs to its own project.
+2. Is it still useful on a different machine? If not, put it in the extension directory, not the core.
+3. Does it slow down startup or add a dependency? If yes, reconsider it or make it an on-demand subcommand.
 
-最后核对：2026-12-09
+Last verified: 2026-12-09.

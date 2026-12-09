@@ -2,96 +2,138 @@
 
 # zjt
 
-多 AI 工作流的入口命令：一个 tmux 会话装下多个 AI CLI，跨机器交换状态，按约定分配写路权。
+A single entry point for multi-AI workflows: one tmux session for several AI CLIs, state that follows you across machines, and advisory write leases so two agents do not edit the same scope at the same time.
 
-目标很简单：**换一台电脑或一台 NAS，照样能跑；两台机器要能互相看见、互相派活。**
+**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md)
 
-```
-zjt init --name mybox        # 初始化节点
-zjt doctor                   # 体检：缺什么直接说
-zjt                          # 进入布局会话（tmux）
-zjt agent start "改登录"      # 登记在干什么
-zjt task new --to claude@nas --goal "跑测试"
-zjt task send <单号>          # 本地或 ssh 远端派发
-```
+## Why this exists
 
-## 为什么又是「一个入口命令」
+If you run more than one AI CLI, you end up with the same three problems on every machine: the layout is hand-written, nobody knows what the other agent is doing, and moving to a new box means rebuilding everything. zjt is the thin layer that fixes those three and nothing else.
 
-因为原来的痛点是**每台机器、每个 AI 各有一份配置和状态**。zjt 只做三件事：
+It is deliberately boring: one dispatcher, one file per subcommand, plain text state, no daemon, no database, no account.
 
-1. **布局**：窗口、目录、用哪个 AI，全在 `layout.conf` 里，换机器只改配置。
-2. **状态**：谁在干什么、单子派给谁、谁拿着写路权，落成追加日志，经 git 在机器之间交换。
-3. **调用**：本地和远端用同一个 `agent@node` 寻址，区别只在于要不要加 `ssh`。
+## Features
 
-它不管各 AI 工具自己的配置，不拥有你的服务，不存任何凭据。
+- **Layout** – a tmux session with fixed windows, one per AI CLI. Falls back to headless when tmux is missing.
+- **Adapters** – a declarative file per CLI (`binary`, one-shot arguments, trust level). Unknown CLIs still work through the generic adapter.
+- **Registry** – `start` / `done` / `block` / `note`, folded from an append-only event log.
+- **Dispatch** – tasks addressed as `agent@node`; the same command runs locally or over SSH.
+- **Leases** – advisory per-scope write locks with a TTL. Real isolation comes from worktrees and file permissions, not from the lease.
+- **Outbox** – unreachable peers queue the task and retry with exponential backoff (5m → 24h).
+- **Checkpoints** – numbered hand-off notes (`C-XXXX`) stored in the synced event repo.
+- **Resource gate** – PSI-based green/yellow/red check, plus a `heavy` runner with cgroup limits.
+- **Worktrees** – one task, one isolated working tree.
+- **JSON output** – every listing command supports `--json`; `jq` is never required.
 
-## 安装
+## Requirements
 
-需要 bash 3.2+ 与 coreutils。`git` / `ssh` / `tmux` 按需使用：缺了只让对应功能降级。
+| Required | Optional (degrade gracefully) |
+|---|---|
+| bash 3.2+ (macOS built-in is fine), coreutils | `tmux` (layout), `git` (sync), `ssh` (peers), cgroups (resource limits) |
+
+No root, no service, no package manager.
+
+## Install
 
 ```bash
-git clone <repo> ~/work/zjt
-~/work/zjt/scripts/install.sh      # 软链到 ~/.local/bin，放配置示例
+git clone <this-repo> ~/work/zjt
+~/work/zjt/scripts/install.sh    # symlinks into ~/.local/bin, writes config examples
 zjt init --name "$(hostname)"
 zjt doctor
 ```
 
-## 目录（都可用环境变量覆盖）
+`zjt doctor` is the only supported entry point for troubleshooting: it reports the bash version, missing tools, directory permissions, node identity, sync repo state, adapter binaries and cgroup support.
 
-| 用途 | 默认位置 | 是否同步 |
-|---|---|---|
-| 配置 | `${XDG_CONFIG_HOME:-~/.config}/zjt` | 人写，可 `zjt export` 带走 |
-| 状态 | `${XDG_STATE_HOME:-~/.local/state}/zjt` | 机器本地，绝不同步 |
-| 数据 | `${XDG_DATA_HOME:-~/.local/share}/zjt` | 事件仓，git 同步 |
-
-## 双机互联
+## Quick start
 
 ```bash
-# 两台都装好、能 ssh 到对方
-zjt init --name laptop
-# 在 node.conf 里写对端
-#   peer.server = user@host
-zjt sync init --local
-zjt task new --to claude@server --goal "跑测试"
-zjt task send <单号>
+zjt                                   # enter (or create) the layout session
+zjt agent start "refactor login"      # what am I doing
+zjt lease take repo:app#src/auth      # claim a write scope
+zjt task new --to claude@laptop --goal "run the test suite"
+zjt task send <task-id>               # local or remote dispatch
+zjt ckpt new "auth refactor"          # checkpoint for the next session
+zjt gate                              # is it safe to start heavy work?
 ```
 
-对端加固：在 `~/.ssh/authorized_keys` 里给这把 key 加
-`command="zjt rpc serve",no-pty,no-agent-forwarding`，它就只能调 rpc，拿不到 shell。
+## Two machines
 
-## 子命令
+```bash
+# both machines: install, then name them
+zjt init --name laptop
+zjt init --name server
 
-| 命令 | 作用 |
+# node.conf on each side
+#   peer.server = user@host
+#   peer.laptop = user@host
+
+zjt sync init --local        # or: zjt sync init <git-remote-url>
+zjt sync push
+```
+
+State exchange uses git; the only shared files are event logs, and each node writes only its own directory, so `pull --rebase` never conflicts. Synchronous operations (lease, dispatch, status) run over SSH and speak a line-based `k=v` protocol.
+
+Harden the peer key so it cannot get a shell:
+
+```
+command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
+```
+
+## Commands
+
+| Command | Purpose |
 |---|---|
-| `zjt init` | 初始化 / `--import` 导入设备包 |
-| `zjt export` | 导出无凭据设备包 |
-| `zjt doctor` | 平台体检 |
-| `zjt layout` | 会话布局：enter / repair / list / status / kill |
-| `zjt adapter` | AI CLI 适配器：list / show / detect / run |
-| `zjt agent` | 干活登记：start / done / block / note / status |
-| `zjt task` | 派单：new / list / show / send / done |
-| `zjt lease` | 写路权租约：take / free / status / break |
-| `zjt rpc` | 跨机调用：serve / call |
-| `zjt sync` | 事件仓：init / status / pull / push |
-| `zjt wt` | 工作树：new / ls / path / rm |
-| `zjt outbox` | 派单待发：list / add / flush / drop（5m→24h 退避） |
-| `zjt ckpt` | 断点：new / list / show / done / lint |
-| `zjt gate` | 资源闸门：PSI 判定绿 / 黄 / 红 |
-| `zjt heavy` | 重活受控：过闸门 + MemoryMax / CPUQuota + nice |
+| `zjt init` | Initialise a node, or import an exported bundle |
+| `zjt export` | Export a credential-free bundle for a new machine |
+| `zjt doctor` | Platform and configuration checks |
+| `zjt layout` | Session layout: `enter`, `repair`, `list`, `status`, `kill` |
+| `zjt adapter` | Adapters: `list`, `show`, `detect`, `run` |
+| `zjt agent` | Activity registry: `start`, `done`, `block`, `note`, `status` |
+| `zjt task` | Tasks: `new`, `list`, `show`, `send`, `done` |
+| `zjt lease` | Write leases: `take`, `free`, `status`, `break` |
+| `zjt outbox` | Pending dispatches: `list`, `add`, `flush`, `drop` |
+| `zjt ckpt` | Checkpoints: `new`, `list`, `show`, `done`, `lint` |
+| `zjt rpc` | Cross-machine calls: `serve`, `call` |
+| `zjt sync` | Event repository: `init`, `status`, `pull`, `push` |
+| `zjt wt` | Worktrees: `new`, `ls`, `path`, `rm` |
+| `zjt gate` | Resource pressure verdict (`--json`, `--quiet`) |
+| `zjt heavy` | Run a heavy command under limits |
 
-## 边界（重要）
+Exit codes: `0` success, `2` usage error, `3` denied by lease or red gate, `4` peer unreachable.
 
-- **租约是约定，不是强制锁**。agent 可以无视它；真正的强制只有 `zjt wt` 的工作树隔离和文件权限。
-- 不存凭据。适配器只声明环境变量名，值由你的 shell 提供。
-- 不做自动模型降级，不代你决定用哪个上游。
+## Directory layout
 
-## 文档
+| Purpose | Default | Synced |
+|---|---|---|
+| Config | `${XDG_CONFIG_HOME:-~/.config}/zjt` | via `zjt export` |
+| State | `${XDG_STATE_HOME:-~/.local/state}/zjt` | never |
+| Data | `${XDG_DATA_HOME:-~/.local/share}/zjt` | git (`sync/`) |
 
-- [`docs/ARCH.md`](docs/ARCH.md) 结构与状态模型
-- [`docs/SCOPE.md`](docs/SCOPE.md) 做什么、不做什么
-- [`docs/CONTRACTS.md`](docs/CONTRACTS.md) 协议、目录、兼容性
-- [`docs/PORTABILITY.md`](docs/PORTABILITY.md) 换平台要过哪些检查
+All three can be overridden with `ZJT_CONFIG_DIR`, `ZJT_STATE_DIR`, `ZJT_DATA_DIR`.
 
-## 许可
+## JSON output
 
-MIT
+```bash
+zjt agent status --json
+zjt task list --json
+zjt outbox list --json
+zjt sync status --json
+zjt gate --json
+```
+
+Output is plain JSON on stdout. No `jq`, no Python required to produce it.
+
+## Documentation
+
+- [Architecture](docs/ARCH.md) · [简体中文](docs/zh-CN/ARCH.md) · [日本語](docs/ja/ARCH.md) · [한국어](docs/ko/ARCH.md)
+- [Scope](docs/SCOPE.md) · [简体中文](docs/zh-CN/SCOPE.md) · [日本語](docs/ja/SCOPE.md) · [한국어](docs/ko/SCOPE.md)
+- [Contracts](docs/CONTRACTS.md) · [简体中文](docs/zh-CN/CONTRACTS.md) · [日本語](docs/ja/CONTRACTS.md) · [한국어](docs/ko/CONTRACTS.md)
+- [Portability](docs/PORTABILITY.md) · [简体中文](docs/zh-CN/PORTABILITY.md) · [日本語](docs/ja/PORTABILITY.md) · [한국어](docs/ko/PORTABILITY.md)
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) ([简体中文](CONTRIBUTING.zh-CN.md) · [日本語](CONTRIBUTING.ja.md) · [한국어](CONTRIBUTING.ko.md)). Security issues: [SECURITY.md](SECURITY.md). Community expectations: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+## License
+
+[MIT](LICENSE)

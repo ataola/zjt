@@ -1,0 +1,139 @@
+<p align="center"><img src="assets/logo.png" width="120" alt="zjt logo"></p>
+
+# zjt
+
+複数の AI CLI をまとめるための単一エントリポイントです。1 つの tmux セッションで複数の AI を動かし、状態はマシンをまたいで共有し、同じ範囲を 2 つのエージェントが同時に編集しないよう助言的な書き込みリースを提供します。
+
+[English](README.md) | [简体中文](README.zh-CN.md) | **日本語** | [한국어](README.ko.md)
+
+## なぜ作ったか
+
+AI CLI を 2 つ以上使うと、どのマシンでも同じ 3 つの問題が起きます。レイアウトが手書きになる、別のエージェントが何をしているか分からない、新しいマシンへ移ると全部作り直しになる。zjt はこの 3 つだけを解く薄い層です。
+
+意図的に地味に作っています。ディスパッチャが 1 つ、サブコマンドごとに 1 ファイル、状態はプレーンテキスト。デーモンもデータベースもアカウントもありません。
+
+## 機能
+
+- **レイアウト** — 固定ウィンドウの tmux セッション。tmux が無ければヘッドレスに降格します。
+- **アダプタ** — CLI ごとの宣言的ファイル（`binary`、ワンショット引数、信頼レベル）。未知の CLI も汎用アダプタで動きます。
+- **レジストリ** — `start` / `done` / `block` / `note`。追記型イベントログから現在状態を折り畳みます。
+- **ディスパッチ** — `agent@node` で宛先指定。同じコマンドがローカルでも SSH 越しでも動きます。
+- **リース** — スコープ単位の助言的書き込みロック（TTL 付き）。実際の隔離はワークツリーとファイル権限で行います。
+- **アウトボックス** — 相手に届かない場合はキューに入れ、5 分 → 24 時間の指数バックオフで再送します。
+- **チェックポイント** — `C-XXXX` の引き継ぎメモ。同期されるイベントリポジトリに保存します。
+- **リソースゲート** — PSI による緑/黄/赤の判定と、cgroup 制限付きの `heavy` ランナー。
+- **ワークツリー** — 1 タスク 1 作業ツリー。
+- **JSON 出力** — 一覧コマンドは `--json` に対応。`jq` は必須ではありません。
+
+## 動作要件
+
+| 必須 | 任意（無い場合は降格） |
+|---|---|
+| bash 3.2+（macOS 標準で可）、coreutils | `tmux`（レイアウト）、`git`（同期）、`ssh`（2 台構成）、cgroup（リソース制限） |
+
+root 不要、常駐サービス不要、パッケージマネージャ不要です。
+
+## インストール
+
+```bash
+git clone <this-repo> ~/work/zjt
+~/work/zjt/scripts/install.sh    # ~/.local/bin にシンボリックリンク、設定例を書き込み
+zjt init --name "$(hostname)"
+zjt doctor
+```
+
+トラブルシュートの入口は `zjt doctor` だけです。bash のバージョン、不足ツール、ディレクトリ権限、ノード ID、同期リポジトリの状態、アダプタの実行ファイル、cgroup 対応を報告します。
+
+## クイックスタート
+
+```bash
+zjt                                   # レイアウトセッションへ入る（無ければ作成）
+zjt agent start "ログイン改修"          # 何をしているか
+zjt lease take repo:app#src/auth      # 書き込みスコープを確保
+zjt task new --to claude@laptop --goal "テストを実行"
+zjt task send <task-id>               # ローカルまたはリモートへ配送
+zjt ckpt new "ログイン改修"             # 次のセッション用チェックポイント
+zjt gate                              # 重い処理を始めてよいか
+```
+
+## 2 台構成
+
+```bash
+# 両方にインストールし、名前を付ける
+zjt init --name laptop
+zjt init --name server
+
+# それぞれの node.conf
+#   peer.server = user@host
+#   peer.laptop = user@host
+
+zjt sync init --local        # または: zjt sync init <git-remote-url>
+zjt sync push
+```
+
+状態の交換は git です。共有されるのはイベントログだけで、各ノードは自分のディレクトリにしか書きません。そのため `pull --rebase` が衝突しません。同期操作（リース、ディスパッチ、状態照会）は SSH 越しの `k=v` 行プロトコルです。
+
+相手側の鍵にシェルを与えないよう制限します。
+
+```
+command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
+```
+
+## コマンド
+
+| コマンド | 用途 |
+|---|---|
+| `zjt init` | ノード初期化、またはバンドルの取り込み |
+| `zjt export` | 認証情報を含まない移行バンドルの書き出し |
+| `zjt doctor` | プラットフォームと設定の検査 |
+| `zjt layout` | レイアウト: `enter` `repair` `list` `status` `kill` |
+| `zjt adapter` | アダプタ: `list` `show` `detect` `run` |
+| `zjt agent` | レジストリ: `start` `done` `block` `note` `status` |
+| `zjt task` | タスク: `new` `list` `show` `send` `done` |
+| `zjt lease` | 書き込みリース: `take` `free` `status` `break` |
+| `zjt outbox` | 送信待ち: `list` `add` `flush` `drop` |
+| `zjt ckpt` | チェックポイント: `new` `list` `show` `done` `lint` |
+| `zjt rpc` | マシン間呼び出し: `serve` `call` |
+| `zjt sync` | イベントリポジトリ: `init` `status` `pull` `push` |
+| `zjt wt` | ワークツリー: `new` `ls` `path` `rm` |
+| `zjt gate` | リソース判定（`--json` / `--quiet`） |
+| `zjt heavy` | 制限付きで重い処理を実行 |
+
+終了コード: `0` 成功、`2` 引数エラー、`3` リースまたは赤ゲートによる拒否、`4` 相手に到達不能。
+
+## ディレクトリ
+
+| 用途 | 既定 | 同期 |
+|---|---|---|
+| 設定 | `${XDG_CONFIG_HOME:-~/.config}/zjt` | `zjt export` で移行 |
+| 状態 | `${XDG_STATE_HOME:-~/.local/state}/zjt` | しない |
+| データ | `${XDG_DATA_HOME:-~/.local/share}/zjt` | git（`sync/`） |
+
+いずれも `ZJT_CONFIG_DIR` / `ZJT_STATE_DIR` / `ZJT_DATA_DIR` で上書きできます。
+
+## JSON 出力
+
+```bash
+zjt agent status --json
+zjt task list --json
+zjt outbox list --json
+zjt sync status --json
+zjt gate --json
+```
+
+出力は素の JSON です。生成に `jq` も Python も要りません。
+
+## ドキュメント
+
+- [アーキテクチャ](docs/ja/ARCH.md) · [English](docs/ARCH.md) · [简体中文](docs/zh-CN/ARCH.md) · [한국어](docs/ko/ARCH.md)
+- [スコープ](docs/ja/SCOPE.md) · [English](docs/SCOPE.md) · [简体中文](docs/zh-CN/SCOPE.md) · [한국어](docs/ko/SCOPE.md)
+- [契約](docs/ja/CONTRACTS.md) · [English](docs/CONTRACTS.md) · [简体中文](docs/zh-CN/CONTRACTS.md) · [한국어](docs/ko/CONTRACTS.md)
+- [可搬性](docs/ja/PORTABILITY.md) · [English](docs/PORTABILITY.md) · [简体中文](docs/zh-CN/PORTABILITY.md) · [한국어](docs/ko/PORTABILITY.md)
+
+## コントリビューション
+
+[CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) を参照してください（[English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [한국어](CONTRIBUTING.ko.md)）。セキュリティ: [SECURITY.md](SECURITY.md)。コミュニティ規範: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+
+## ライセンス
+
+[MIT](LICENSE)
