@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
+### Added
+
+- `zjt doctor --json`: the same checks and exit code as the human report, in JSON.
+- README comparison table: orchestration framework vs agent platform vs terminal agent vs zjt.
+
 ### Documentation
 
 - `docs/architecture.svg` and `docs/demo-preview.svg`: how nodes connect, and a terminal preview of the demo.
@@ -29,7 +36,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `zjt doctor --json`: the same checks and exit code as the human report, in JSON.
 - `zjt digest`: read-only inventory, search and markdown report across local AI session logs (Claude / Codex / Pi JSONL); needs Python 3.
 - CLI banner: an ASCII wordmark plus tagline on bare `zjt` (when not already inside tmux) and on `zjt --help`. It is shown only on a TTY; `NO_COLOR=1` or `ZJT_NO_BANNER=1` turns it off. Piped output stays clean.
 - Container image: `Dockerfile` (Alpine, with bash, git, ssh, tmux, screen, jq and python3) using a single `/data` volume for config, state and data; example `docker-compose.example.yml`.
@@ -79,7 +85,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wt`: worktree isolation.
 - `tests/run.sh`: full flow in a temporary HOME, never touching real configuration.
 
-[Unreleased]: https://github.com/ataola/zjt/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/ataola/zjt/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/ataola/zjt/compare/v0.4.1...v0.5.0
 [0.4.1]: https://github.com/ataola/zjt/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/ataola/zjt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/ataola/zjt/compare/v0.2.1...v0.3.0
