@@ -60,7 +60,7 @@ printf '\n== gate and heavy ==\n'
 "$Z" gate >/dev/null 2>&1; rc=$?
 if [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ]; then pass=$((pass+1)); printf 'ok   gate runs (rc=%s)\n' "$rc"
 else fail=$((fail+1)); printf 'FAIL gate rc=%s\n' "$rc"; fi
-out=$(ZJT_NO_SYSTEMD=1 "$Z" heavy -- echo heavy-ok 2>&1)
+out=$(ZJT_NO_SYSTEMD=1 "$Z" heavy --force -- echo heavy-ok 2>&1)
 case "$out" in *heavy-ok*) pass=$((pass+1)); printf 'ok   heavy ran the command\n';; *) fail=$((fail+1)); printf 'FAIL heavy did not run\n';; esac
 
 printf '\n== checkpoints ==\n'
@@ -95,7 +95,10 @@ json_ok() { # read JSON from stdin; pass when no validator exists
 }
 check_json() { # <description> <command...>
   local d="$1"; shift
-  if "$@" 2>/dev/null | json_ok >/dev/null 2>&1; then
+  local out
+  # A red gate exits 3 on purpose; parse stdout regardless of the exit code.
+  out=$("$@" 2>/dev/null) || true
+  if printf '%s' "$out" | json_ok >/dev/null 2>&1; then
     pass=$((pass+1)); printf 'ok   %s\n' "$d"
   else
     fail=$((fail+1)); printf 'FAIL %s\n' "$d"
