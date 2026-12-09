@@ -120,7 +120,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt layout` | Session layout: `enter`, `repair`, `list`, `status`, `kill` |
 | `zjt adapter` | Adapters: `list`, `show`, `detect`, `run` |
 | `zjt agent` | Activity registry: `start`, `done`, `block`, `note`, `status` |
-| `zjt task` | Tasks: `new`, `list`, `show`, `send`, `done` |
+| `zjt task` | Tasks: `new`, `list`, `show`, `send`, `wait`, `done` |
 | `zjt lease` | Write leases: `take`, `free`, `status`, `break` |
 | `zjt outbox` | Pending dispatches: `list`, `add`, `flush`, `drop` |
 | `zjt ckpt` | Checkpoints: `new`, `list`, `show`, `done`, `lint` |

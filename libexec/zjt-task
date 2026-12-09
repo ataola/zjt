@@ -6,6 +6,8 @@
 #   zjt task list
 #   zjt task show <id>
 #   zjt task send <id>             dispatch (local or over ssh)
+#   zjt task wait <id> [--timeout seconds] [--interval seconds]
+#                                  block until done/failed; 0 done, 1 failed, 124 timeout
 #   zjt task done <id> [--result "..."]
 #
 # Tasks live in the event repository as tasks/<id>.task (key = value), so
@@ -174,6 +176,45 @@ cmd_send() {
   }
 }
 
+cmd_wait() {
+  local id="${1:-}" timeout=0 interval=2 f st now start elapsed
+  [ -n "$id" ] || { printf 'zjt task wait: task id is required\n' >&2; exit 2; }
+  shift || true
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --timeout) timeout="${2:-0}"; shift 2 ;;
+      --interval) interval="${2:-2}"; shift 2 ;;
+      *) printf 'zjt task wait: unknown argument %s\n' "$1" >&2; exit 2 ;;
+    esac
+  done
+  case "$timeout" in ''|*[!0-9]*) printf 'zjt task wait: --timeout must be a number\n' >&2; exit 2 ;; esac
+  case "$interval" in ''|*[!0-9]*|0) printf 'zjt task wait: --interval must be a positive number\n' >&2; exit 2 ;; esac
+  f=$(task_file "$id")
+  [ -f "$f" ] || { printf 'zjt task: no such task: %s\n' "$id" >&2; exit 1; }
+  start=$(now_epoch)
+  while :; do
+    st=$(kv_get "$f" state)
+    case "$st" in
+      done)
+        printf 'ok: %s done\n' "$id"
+        return 0
+        ;;
+      failed)
+        printf 'failed: %s\n' "$id" >&2
+        return 1
+        ;;
+    esac
+    if [ "$timeout" -gt 0 ]; then
+      now=$(now_epoch); elapsed=$((now - start))
+      if [ "$elapsed" -ge "$timeout" ]; then
+        printf 'timeout: %s still %s after %ss\n' "$id" "$st" "$elapsed" >&2
+        return 124
+      fi
+    fi
+    sleep "$interval"
+  done
+}
+
 cmd_done() {
   local id f result=""
   id="${1:-}"; shift || true
@@ -192,7 +233,8 @@ case "${1:-list}" in
   list|ls) shift; cmd_list "$@" ;;
   show) shift; cmd_show "$@" ;;
   send) shift; cmd_send "$@" ;;
+  wait) shift; cmd_wait "$@" ;;
   done) shift; cmd_done "$@" ;;
-  -h|--help|help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//' ;;
+  -h|--help|help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' ;;
   *) printf 'zjt task: unknown action %s\n' "$1" >&2; exit 2 ;;
 esac

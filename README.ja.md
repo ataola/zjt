@@ -120,7 +120,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt layout` | レイアウト: `enter` `repair` `list` `status` `kill` |
 | `zjt adapter` | アダプタ: `list` `show` `detect` `run` |
 | `zjt agent` | レジストリ: `start` `done` `block` `note` `status` |
-| `zjt task` | タスク: `new` `list` `show` `send` `done` |
+| `zjt task` | タスク: `new` `list` `show` `send` `wait` `done` |
 | `zjt lease` | 書き込みリース: `take` `free` `status` `break` |
 | `zjt outbox` | 送信待ち: `list` `add` `flush` `drop` |
 | `zjt ckpt` | チェックポイント: `new` `list` `show` `done` `lint` |

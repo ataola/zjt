@@ -47,6 +47,21 @@ check "send（generic=echo）" "$Z" task send "$tid"
 grep -q "state = done" "$ZJT_DATA_DIR/sync/tasks/$tid.task" && { pass=$((pass+1)); printf 'ok   receipt is done\n'; } || { fail=$((fail+1)); printf 'FAIL state is not done\n'; }
 grep -q "hello world" "$ZJT_DATA_DIR/sync/tasks/$tid.log" && { pass=$((pass+1)); printf 'ok   output captured\n'; } || { fail=$((fail+1)); printf 'FAIL output not captured\n'; }
 
+printf '\n== task wait ==\n'
+tw=$("$Z" task new --to echo@testnode --goal "wait me" | head -1)
+"$Z" task send "$tw" >/dev/null 2>&1
+"$Z" task wait "$tw" --timeout 10 --interval 1 >/dev/null 2>&1; rc=$?
+[ "$rc" -eq 0 ] && { pass=$((pass+1)); printf 'ok   wait returns 0 on done\n'; } || { fail=$((fail+1)); printf 'FAIL wait done rc=%s\n' "$rc"; }
+mkdir -p "$ZJT_CONFIG_DIR/adapters"
+printf 'name = fail\nbinary = false\noneshot.args = {prompt}\ntrust = untrusted\n' >"$ZJT_CONFIG_DIR/adapters/fail.conf"
+tf=$("$Z" task new --to fail@testnode --goal "fail please" | head -1)
+"$Z" task send "$tf" >/dev/null 2>&1
+"$Z" task wait "$tf" --timeout 10 --interval 1 >/dev/null 2>&1; rc=$?
+[ "$rc" -eq 1 ] && { pass=$((pass+1)); printf 'ok   wait returns 1 on failure\n'; } || { fail=$((fail+1)); printf 'FAIL wait failed rc=%s\n' "$rc"; }
+tq=$("$Z" task new --to echo@testnode --goal "never sent" | head -1)
+"$Z" task wait "$tq" --timeout 1 --interval 1 >/dev/null 2>&1; rc=$?
+[ "$rc" -eq 124 ] && { pass=$((pass+1)); printf 'ok   wait returns 124 on timeout\n'; } || { fail=$((fail+1)); printf 'FAIL wait timeout rc=%s\n' "$rc"; }
+
 printf '\n== sync repo ==\n'
 check "sync init --local" "$Z" sync init --local
 [ -d "$ZJT_DATA_DIR/sync/.git" ] && { pass=$((pass+1)); printf 'ok   event repository is git\n'; } || { fail=$((fail+1)); printf 'FAIL event repository not created\n'; }

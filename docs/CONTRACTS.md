@@ -8,7 +8,7 @@
 
 - `zjt xxx` dispatches to `libexec/zjt-xxx`; if not found, it searches `ZJT_EXTRA_PATH`.
 - Short and long flags are equivalent: `zjt -h` / `zjt --help`. New subcommands must be registered in both `usage()` and `README.md`.
-- Exit codes: `0` success, `2` usage error, `3` denied by lease or red gate, `4` peer unreachable. Anything else is subcommand-specific.
+- Exit codes: `0` success, `2` usage error, `3` denied by lease or red gate, `4` peer unreachable, `124` timeout (`task wait`). Anything else is subcommand-specific.
 
 ## 2. Configuration is `key = value`
 

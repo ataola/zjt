@@ -120,7 +120,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt layout` | 레이아웃: `enter` `repair` `list` `status` `kill` |
 | `zjt adapter` | 어댑터: `list` `show` `detect` `run` |
 | `zjt agent` | 레지스트리: `start` `done` `block` `note` `status` |
-| `zjt task` | 작업: `new` `list` `show` `send` `done` |
+| `zjt task` | 작업: `new` `list` `show` `send` `wait` `done` |
 | `zjt lease` | 쓰기 임대: `take` `free` `status` `break` |
 | `zjt outbox` | 전송 대기: `list` `add` `flush` `drop` |
 | `zjt ckpt` | 체크포인트: `new` `list` `show` `done` `lint` |

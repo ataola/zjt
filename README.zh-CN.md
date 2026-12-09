@@ -120,7 +120,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt layout` | 会话布局：`enter` `repair` `list` `status` `kill` |
 | `zjt adapter` | 适配器：`list` `show` `detect` `run` |
 | `zjt agent` | 登记：`start` `done` `block` `note` `status` |
-| `zjt task` | 派单：`new` `list` `show` `send` `done` |
+| `zjt task` | 派单：`new` `list` `show` `send` `wait` `done` |
 | `zjt lease` | 写路权：`take` `free` `status` `break` |
 | `zjt outbox` | 待发队列：`list` `add` `flush` `drop` |
 | `zjt ckpt` | 断点：`new` `list` `show` `done` `lint` |
