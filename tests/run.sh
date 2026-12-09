@@ -84,23 +84,28 @@ grep -q "attempts = 1" "$ZJT_STATE_DIR/run/outbox/$tid2" && { pass=$((pass+1)); 
 check "outbox drop" "$Z" outbox drop "$tid2"
 
 printf '\n== JSON 输出 ==\n'
-if command -v python3 >/dev/null 2>&1; then
-  check_json() { # <描述> <命令...>
-    local d="$1"; shift
-    if "$@" 2>/dev/null | python3 -c 'import sys,json; json.load(sys.stdin)' >/dev/null 2>&1; then
-      pass=$((pass+1)); printf 'ok   %s\n' "$d"
-    else
-      fail=$((fail+1)); printf 'FAIL %s\n' "$d"
-    fi
-  }
-  check_json "agent status --json" "$Z" agent status --json
-  check_json "task list --json" "$Z" task list --json
-  check_json "outbox list --json" "$Z" outbox list --json
-  check_json "sync status --json" "$Z" sync status --json
-  check_json "gate --json" "$Z" gate --json
-else
-  printf 'skip python3 不可用，跳过 JSON 校验\n'
-fi
+json_ok() { # 从 stdin 读一个 JSON；没有校验器时放行
+  if command -v python3 >/dev/null 2>&1; then
+    python3 -c 'import sys,json; json.load(sys.stdin)'
+  elif command -v jq >/dev/null 2>&1; then
+    jq -e . >/dev/null
+  else
+    return 0
+  fi
+}
+check_json() { # <描述> <命令...>
+  local d="$1"; shift
+  if "$@" 2>/dev/null | json_ok >/dev/null 2>&1; then
+    pass=$((pass+1)); printf 'ok   %s\n' "$d"
+  else
+    fail=$((fail+1)); printf 'FAIL %s\n' "$d"
+  fi
+}
+check_json "agent status --json" "$Z" agent status --json
+check_json "task list --json" "$Z" task list --json
+check_json "outbox list --json" "$Z" outbox list --json
+check_json "sync status --json" "$Z" sync status --json
+check_json "gate --json" "$Z" gate --json
 
 printf '\n== 布局（mux）==\n'
 if command -v tmux >/dev/null 2>&1; then

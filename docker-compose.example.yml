@@ -1,0 +1,14 @@
+# Example only. Copy to docker-compose.yml and adjust paths.
+services:
+  zjt:
+    build: .
+    image: zjt:latest
+    container_name: zjt
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./zjt-data:/data
+      # Peer dispatch needs the SSH keys; mount read-only.
+      - ${HOME}/.ssh:/root/.ssh:ro
+    # Keep the container idle so `docker exec -it zjt zjt ...` works.
+    entrypoint: ["/bin/sh", "-c", "while :; do sleep 3600; done"]

@@ -100,7 +100,23 @@ launchctl load ~/Library/LaunchAgents/com.zjt.tick.plist
 
 ## パッケージング
 
-- v0.2 は tarball と `scripts/install.sh` のみ。npm パッケージもパッケージマネージャ依存もありません。
-- 将来: brew tap（v0.3）、Docker は NAS の利便性用で、主経路にはしません。
+- ソース tarball と `scripts/install.sh`。npm パッケージもパッケージマネージャ依存もありません。
+- コンテナイメージは NAS の利便性用で、主経路にはしません。
+- Homebrew tap は計画中です。
+
+**コンテナ（NAS または Docker ホスト）**
+
+```bash
+docker build -t zjt:latest .
+docker run --rm -it \
+  -v "$PWD/zjt-data:/data" \
+  -v "$HOME/.ssh:/root/.ssh:ro" \
+  zjt:latest
+```
+
+イメージには bash、git、ssh、tmux、screen、jq が入り、
+`ZJT_CONFIG_DIR=/data/config`、`ZJT_STATE_DIR=/data/state`、
+`ZJT_DATA_DIR=/data/data` を設定済みです。1 つのボリュームに 3 つを収めます。
+`docker-compose.example.yml` を参照してください。
 
 最終確認: 2026-12-09。

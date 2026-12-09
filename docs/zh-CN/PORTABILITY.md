@@ -101,7 +101,22 @@ launchctl load ~/Library/LaunchAgents/com.zjt.tick.plist
 
 ## 打包
 
-- v0.2 只有 tarball + `scripts/install.sh`；不发 npm 包，不依赖包管理器。
-- 后续：brew tap（v0.3）、Docker 只作为 NAS 便利入口，永不作为主路径。
+- 源码 tarball + `scripts/install.sh`；不发 npm 包，不依赖包管理器。
+- 提供容器镜像，作为 NAS 的便利入口，永不作为主路径。
+- Homebrew tap 在计划中。
+
+**容器（NAS 或任何 Docker 主机）**
+
+```bash
+docker build -t zjt:latest .
+docker run --rm -it \
+  -v "$PWD/zjt-data:/data" \
+  -v "$HOME/.ssh:/root/.ssh:ro" \
+  zjt:latest
+```
+
+镜像里装了 bash、git、ssh、tmux、screen、jq，并设好
+`ZJT_CONFIG_DIR=/data/config`、`ZJT_STATE_DIR=/data/state`、
+`ZJT_DATA_DIR=/data/data`，一个卷装下三者。见 `docker-compose.example.yml`。
 
 最后核对：2026-12-09。

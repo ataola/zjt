@@ -100,7 +100,23 @@ launchctl load ~/Library/LaunchAgents/com.zjt.tick.plist
 
 ## 패키징
 
-- v0.2는 tarball과 `scripts/install.sh`뿐입니다. npm 패키지도, 패키지 관리자 의존도 없습니다.
-- 이후: brew tap(v0.3), Docker는 NAS 편의용이며 주 경로가 아닙니다.
+- 소스 tarball과 `scripts/install.sh`. npm 패키지도, 패키지 관리자 의존도 없습니다.
+- 컨테이너 이미지는 NAS 편의용이며 주 경로가 아닙니다.
+- Homebrew tap은 계획 중입니다.
+
+**컨테이너(NAS 또는 Docker 호스트)**
+
+```bash
+docker build -t zjt:latest .
+docker run --rm -it \
+  -v "$PWD/zjt-data:/data" \
+  -v "$HOME/.ssh:/root/.ssh:ro" \
+  zjt:latest
+```
+
+이미지에는 bash, git, ssh, tmux, screen, jq가 들어 있고
+`ZJT_CONFIG_DIR=/data/config`, `ZJT_STATE_DIR=/data/state`,
+`ZJT_DATA_DIR=/data/data`가 설정되어 있어 볼륨 하나에 셋을 담습니다.
+`docker-compose.example.yml`을 참고하세요.
 
 최종 확인: 2026-12-09.

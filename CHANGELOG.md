@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Container image: `Dockerfile` (Alpine, with bash, git, ssh, tmux, screen) using a single `/data` volume for config, state and data; example `docker-compose.example.yml`.
+
 ## [0.3.0] - 2026-12-09
 
 ### Added

@@ -100,7 +100,23 @@ Timers are no-ops when there is nothing to do: `sync pull` and `sync push` skip 
 
 ## Packaging
 
-- v0.2 ships as a tarball plus `scripts/install.sh`. No npm package, no package manager.
-- Later: a brew tap (v0.3) and a Docker image as a NAS convenience, never the primary path.
+- Source tarball plus `scripts/install.sh`. No npm package, no package manager.
+- A container image is provided as a NAS convenience, never the primary path.
+- A Homebrew tap is planned.
+
+**Container (NAS or any Docker host)**
+
+```bash
+docker build -t zjt:latest .
+docker run --rm -it \
+  -v "$PWD/zjt-data:/data" \
+  -v "$HOME/.ssh:/root/.ssh:ro" \
+  zjt:latest
+```
+
+The image installs bash, git, ssh, tmux, screen and jq, and sets
+`ZJT_CONFIG_DIR=/data/config`, `ZJT_STATE_DIR=/data/state`,
+`ZJT_DATA_DIR=/data/data`, so one volume holds all three.
+See `docker-compose.example.yml`.
 
 Last verified: 2026-12-09.
