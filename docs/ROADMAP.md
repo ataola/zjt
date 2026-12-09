@@ -64,7 +64,7 @@ Goal: integrations without turning the core into a platform.
 
 - Event columns, RPC `proto`, config keys and directory layout are already public
   contracts. v1.0 means: a compatibility policy, a deprecation window, and a
-  migration note for every breaking change.
+  migration note for every breaking change. Draft: `docs/COMPATIBILITY.md`.
 - No new runtime dependencies.
 
 ## Cadence

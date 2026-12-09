@@ -162,7 +162,7 @@ zjt gate --json
 - [范围](docs/zh-CN/SCOPE.md) · [English](docs/SCOPE.md) · [日本語](docs/ja/SCOPE.md) · [한국어](docs/ko/SCOPE.md)
 - [契约](docs/zh-CN/CONTRACTS.md) · [English](docs/CONTRACTS.md) · [日本語](docs/ja/CONTRACTS.md) · [한국어](docs/ko/CONTRACTS.md)
 - [可移植性](docs/zh-CN/PORTABILITY.md) · [English](docs/PORTABILITY.md) · [日本語](docs/ja/PORTABILITY.md) · [한국어](docs/ko/PORTABILITY.md)
-- [路线图](docs/ROADMAP.md)（英文） · [扩展](docs/EXTENSIONS.md)（英文） · [MCP/A2A 互操作](docs/INTEROP.md)（英文）
+- [路线图](docs/ROADMAP.md)（英文） · [扩展](docs/EXTENSIONS.md)（英文） · [MCP/A2A 互操作](docs/INTEROP.md)（英文） · [兼容性](docs/COMPATIBILITY.md)（英文）
 
 ## 参与
 
