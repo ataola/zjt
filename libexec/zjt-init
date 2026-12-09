@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# zjt init — 初始化节点 / 导出导入设备包
+#
+# 用法:
+#   zjt init [--name NAME]              初始化本机节点（生成 id）
+#   zjt init --import <包> [--name N]   从设备包导入（重新生成 id，不带走身份）
+#   zjt export [-o <包>]                导出设备包（只有配置，无凭据）
+set -uo pipefail
+: "${ZJT_ROOT:?请通过 zjt 调用}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+
+usage() {
+  sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+ensure_layout() {
+  local dst="$ZJT_CONFIG_DIR/layout.conf"
+  if [ ! -f "$dst" ]; then
+    cp "$ZJT_ROOT/config/layout.example.conf" "$dst"
+    ok "写入默认布局 $dst"
+  fi
+}
+
+cmd_init() {
+  local name="" imp=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --name) name="${2:-}"; shift 2 ;;
+      --import) imp="${2:-}"; shift 2 ;;
+      -h|--help) usage; exit 0 ;;
+      *) printf 'zjt init: 未知参数 %s\n' "$1" >&2; exit 2 ;;
+    esac
+  done
+
+  mkdir -p "$ZJT_CONFIG_DIR" "$ZJT_STATE_DIR" "$(zjt_sync_dir)/events" "$(zjt_tasks_dir)"
+
+  if [ -n "$imp" ]; then
+    [ -f "$imp" ] || { printf 'zjt init: 找不到包 %s\n' "$imp" >&2; exit 1; }
+    tar -xzf "$imp" -C "$ZJT_CONFIG_DIR" || exit 1
+    # 设备包只搬布局 / 适配器 / 对端；身份必须重新生成，否则两台机器 id 相撞
+    [ -n "$name" ] || name=$(kv_get "$(zjt_node_file)" name 2>/dev/null || true)
+    [ -n "$name" ] || name="${HOSTNAME:-$(hostname 2>/dev/null || echo node)}"
+    kv_set "$(zjt_node_file)" id "$(zjt_new_id)"
+    kv_set "$(zjt_node_file)" name "$name"
+    kv_set "$(zjt_node_file)" created "$(now_iso)"
+    ok "已导入配置并重新生成身份：$name / $(zjt_node_id)"
+  elif [ -f "$(zjt_node_file)" ] && [ -n "$(zjt_node_id 2>/dev/null || true)" ]; then
+    warn "节点已存在：$(zjt_node_name) / $(zjt_node_id)，只补缺，不覆盖（要改名用 zjt init --name X）"
+    [ -n "$name" ] && kv_set "$(zjt_node_file)" name "$name"
+  else
+    [ -n "$name" ] || name="${HOSTNAME:-$(hostname 2>/dev/null || echo node)}"
+    : >"$(zjt_node_file)"
+    kv_set "$(zjt_node_file)" id "$(zjt_new_id)"
+    kv_set "$(zjt_node_file)" name "$name"
+    kv_set "$(zjt_node_file)" created "$(now_iso)"
+    ok "节点已建立：$name / $(zjt_node_id)"
+  fi
+
+  ensure_layout
+  mkdir -p "$ZJT_STATE_DIR/leases" "$ZJT_STATE_DIR/run" "$ZJT_CONFIG_DIR/adapters"
+
+  cat <<EOF
+
+下一步：
+  zjt doctor        体检（缺什么会直接说）
+  zjt export        打包带走去新机器（zjt init --import）
+  zjt                进入布局会话
+  zjt sync init <git 远端>   需要双机同步时再配
+EOF
+}
+
+cmd_export() {
+  zjt_require_node
+  local out="./zjt-node-$(zjt_node_name).tar.gz"
+  if [ "${1:-}" = "-o" ]; then out="${2:-$out}"; fi
+  # 相对路径先转绝对，否则会在配置目录里再套一层
+  case "$out" in
+    /*) ;;
+    *) out="$PWD/${out#./}" ;;
+  esac
+  ( cd "$ZJT_CONFIG_DIR" && tar -czf "$out" . ) || exit 1
+  ok "已导出 $ZJT_CONFIG_DIR → $out（不含任何凭据；导入时会重新生成节点 id）"
+}
+
+case "${1:-init}" in
+  init) shift || true; cmd_init "$@" ;;
+  export) shift || true; cmd_export "$@" ;;
+  -h|--help|help) usage ;;
+  -*) cmd_init "$@" ;;
+  *) printf 'zjt init: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+esac

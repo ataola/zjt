@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# zjt layout — 会话布局：一条命令进入 / 补缺 / 重进
+#
+# 用法:
+#   zjt layout enter     进入（不存在则创建，存在则补缺）
+#   zjt layout repair    只补缺，不 attach
+#   zjt layout list      列出窗口与命令
+#   zjt layout status    会话状态
+#   zjt layout kill      结束会话（--yes 跳过确认）
+#   zjt layout quit      detach（后台继续跑）
+#
+# 布局来自 $ZJT_CONFIG_DIR/layout.conf，缺省用仓库里的示例：
+#   window.1.name = openclaw
+#   window.1.adapter = generic
+#   window.1.dir = ~/agents/openclaw
+#   window.1.command =          # 可选：直接给一行 shell，优先于 adapter
+#
+# 没有任何 AI CLI 也能用：adapter 不存在时窗口就是一个普通 shell。
+set -uo pipefail
+: "${ZJT_ROOT:?请通过 zjt 调用}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+
+layout_file() {
+  local f="$ZJT_CONFIG_DIR/layout.conf"
+  [ -f "$f" ] || f="$ZJT_ROOT/config/layout.example.conf"
+  printf '%s' "$f"
+}
+
+win_get() { # <n> <key>
+  kv_get "$(layout_file)" "window.$1.$2"
+}
+
+# 列出声明的窗口序号（升序）
+win_numbers() {
+  local f n
+  f=$(layout_file)
+  awk -F= '
+    { k=$1; sub(/^[ \t]*/, "", k); sub(/[ \t]*$/, "", k)
+      if (k ~ /^window\.[0-9]+\.name$/) { split(k, a, "."); print a[2] } }' "$f" | sort -n | uniq
+}
+
+win_command() { # <n> → 打印要执行的命令行（可能为空）
+  local n="$1" cmd adapter dir
+  cmd=$(win_get "$n" command || true)
+  if [ -n "$cmd" ]; then printf '%s' "$cmd"; return 0; fi
+  adapter=$(win_get "$n" adapter || true)
+  case "$adapter" in ""|generic|shell) return 0 ;; esac
+  dir=$(zjt_adapter_file "$adapter" 2>/dev/null) || return 0
+  local bin
+  bin=$(kv_get "$dir" binary 2>/dev/null || true)
+  [ -n "$bin" ] && zjt_have "$bin" && printf '%s' "$bin"
+}
+
+win_dir() { # <n>
+  local d
+  d=$(win_get "$1" dir || true)
+  [ -n "$d" ] || d="$HOME"
+  eval "printf '%s' \"$d\""
+}
+
+need_tmux() {
+  zjt_have tmux || {
+    printf 'zjt layout: 需要 tmux。没装也能用 headless 子命令（agent/task/lease/rpc）。\n' >&2
+    return 1
+  }
+}
+
+session_exists() { tmux has-session -t "$ZJT_SESSION" 2>/dev/null; }
+
+ensure_window() { # <n>
+  local n="$1" name dir cmd
+  name=$(win_get "$n" name)
+  dir=$(win_dir "$n")
+  mkdir -p "$dir" 2>/dev/null || true
+  if tmux list-windows -t "$ZJT_SESSION" -F '#{window_index}' 2>/dev/null | grep -qx "$n"; then
+    return 0
+  fi
+  tmux new-window -d -t "$ZJT_SESSION:$n" -n "$name" -c "$dir"
+  cmd=$(win_command "$n")
+  if [ -n "$cmd" ]; then
+    tmux send-keys -t "$ZJT_SESSION:$n" "$cmd" C-m
+  fi
+}
+
+create_session() {
+  local first n name dir cmd
+  first=$(win_numbers | head -1)
+  [ -n "$first" ] || { printf 'zjt layout: layout.conf 没有 window.N.name\n' >&2; return 1; }
+  name=$(win_get "$first" name)
+  dir=$(win_dir "$first")
+  mkdir -p "$dir" 2>/dev/null || true
+  tmux new-session -d -s "$ZJT_SESSION" -n "$name" -c "$dir"
+  cmd=$(win_command "$first")
+  [ -n "$cmd" ] && tmux send-keys -t "$ZJT_SESSION:$first" "$cmd" C-m
+  for n in $(win_numbers); do
+    [ "$n" = "$first" ] && continue
+    ensure_window "$n"
+  done
+}
+
+attach() {
+  if [ ! -t 0 ] || [ ! -t 1 ]; then
+    dim "非 tty，不 attach；会话在后台运行（tmux attach -t $ZJT_SESSION）"
+    return 0
+  fi
+  if [ -n "${TMUX:-}" ]; then
+    tmux switch-client -t "$ZJT_SESSION"
+  else
+    tmux attach -t "$ZJT_SESSION"
+  fi
+}
+
+cmd_enter() {
+  need_tmux || return 1
+  if session_exists; then
+    for n in $(win_numbers); do ensure_window "$n"; done
+  else
+    create_session || return 1
+  fi
+  attach
+}
+
+cmd_repair() {
+  need_tmux || return 1
+  if session_exists; then
+    for n in $(win_numbers); do ensure_window "$n"; done
+    ok "布局已补缺（会话 $ZJT_SESSION）"
+  else
+    create_session || return 1
+    ok "会话已重建（$ZJT_SESSION）"
+  fi
+}
+
+cmd_list() {
+  printf '布局文件: %s\n\n' "$(layout_file)"
+  local n name adapter cmd dir
+  for n in $(win_numbers); do
+    name=$(win_get "$n" name)
+    adapter=$(win_get "$n" adapter || true)
+    dir=$(win_dir "$n")
+    cmd=$(win_command "$n")
+    printf '%-2s  %-10s  %-22s  %s\n' "$n" "$name" "${cmd:-（shell）}" "$dir"
+  done
+}
+
+cmd_status() {
+  printf '会话: %s\n' "$ZJT_SESSION"
+  if ! zjt_have tmux; then
+    warn "没有 tmux"
+    return 0
+  fi
+  if session_exists; then
+    ok "运行中"
+    tmux list-windows -t "$ZJT_SESSION" -F '  #{window_index} #{window_name} #{pane_current_command} #{?pane_dead,(dead),}'
+  else
+    dim "未创建（zjt 或 zjt layout enter）"
+  fi
+}
+
+cmd_kill() {
+  need_tmux || return 1
+  session_exists || { dim "没有会话 $ZJT_SESSION"; return 0; }
+  if [ "${1:-}" != "--yes" ] && [ "${1:-}" != "-f" ] && [ -t 0 ]; then
+    printf '结束整个会话 %s？[y/N] ' "$ZJT_SESSION"
+    read -r a
+    case "$a" in y|Y|yes) ;; *) dim "已取消"; return 0 ;; esac
+  fi
+  tmux kill-session -t "$ZJT_SESSION" && ok "已结束 $ZJT_SESSION"
+}
+
+cmd_quit() {
+  need_tmux || return 1
+  session_exists || return 0
+  tmux detach-client -s "$ZJT_SESSION" 2>/dev/null || true
+  dim "已 detach（会话继续在后台）"
+}
+
+case "${1:-enter}" in
+  enter) shift || true; cmd_enter "$@" ;;
+  repair) shift || true; cmd_repair "$@" ;;
+  list|ls) shift || true; cmd_list "$@" ;;
+  status) shift || true; cmd_status "$@" ;;
+  kill) shift || true; cmd_kill "$@" ;;
+  quit|detach) shift || true; cmd_quit "$@" ;;
+  -h|--help|help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt layout: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+esac

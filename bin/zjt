@@ -1,0 +1,125 @@
+#!/usr/bin/env bash
+# zjt — 多 AI 工作流入口（开源内核）
+#
+# 这个文件只做四件事，保持薄：
+#   1. 找到自己（软链也能找到真实目录）
+#   2. 确定配置 / 状态 / 数据三个目录（可用环境变量覆盖）
+#   3. 把子命令分派给 libexec/zjt-<name>；本仓没有就看扩展目录
+#   4. 不带参数时进入布局会话（等价 zjt enter）
+#
+# 依赖只有：bash 3.2+、coreutils。tmux / git / ssh 都是按需使用，
+# 缺了只会让对应功能降级，不会让主命令起不来。
+
+set -uo pipefail
+
+ZJT_VERSION="0.1.0"
+
+zjt_self_dir() {
+  local s="${BASH_SOURCE[0]}" d
+  while [ -L "$s" ]; do
+    d=$(cd -P "$(dirname "$s")" && pwd)
+    s=$(readlink "$s")
+    case "$s" in
+      /*) ;;
+      *) s="$d/$s" ;;
+    esac
+  done
+  cd -P "$(dirname "$s")" && pwd
+}
+
+ZJT_ROOT=$(zjt_self_dir)/..
+ZJT_ROOT=$(cd -P "$ZJT_ROOT" && pwd)
+
+ZJT_CONFIG_DIR="${ZJT_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/zjt}"
+ZJT_STATE_DIR="${ZJT_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/zjt}"
+ZJT_DATA_DIR="${ZJT_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/zjt}"
+ZJT_SESSION="${ZJT_SESSION:-zjt}"
+# 扩展目录：私有 / 第三方子命令放这里，按冒号分隔多个
+ZJT_EXTRA_PATH="${ZJT_EXTRA_PATH:-$ZJT_CONFIG_DIR/libexec}"
+
+export ZJT_VERSION ZJT_ROOT ZJT_CONFIG_DIR ZJT_STATE_DIR ZJT_DATA_DIR ZJT_SESSION ZJT_EXTRA_PATH
+
+usage() {
+  cat <<'EOF'
+zjt — 多 AI 工作流入口
+
+用法:
+  zjt                    进入布局会话（不存在则创建，存在则补缺）
+  zjt <子命令> [参数]     分派到 libexec/zjt-<子命令>
+  zjt -h | --help        这份帮助
+  zjt -v | --version     版本
+
+内核子命令:
+  init       初始化节点 / 导出导入设备包（zjt init -h）
+  doctor     平台体检：缺什么、能不能跑（zjt doctor）
+  layout     会话布局：enter|repair|list|status|kill（默认 zjt 等价 enter）
+  adapter    AI CLI 适配器：list|show|detect|run（zjt adapter -h）
+  agent      干活登记：start|done|block|note|status（zjt agent -h）
+  task       派单：new|list|show|done|send（zjt task -h）
+  lease      写路权租约：take|free|status|break（zjt lease -h）
+  rpc        跨机调用：serve|call（走 ssh，k=v 行协议）
+  sync       事件仓同步：status|init|pull|push（zjt sync -h）
+  wt         工作树：new|ls|done|rm（zjt wt -h）
+
+目录（都可用环境变量覆盖）:
+  配置  $ZJT_CONFIG_DIR   ${XDG_CONFIG_HOME:-~/.config}/zjt
+  状态  $ZJT_STATE_DIR    ${XDG_STATE_HOME:-~/.local/state}/zjt
+  数据  $ZJT_DATA_DIR     ${XDG_DATA_HOME:-~/.local/share}/zjt
+  扩展  $ZJT_EXTRA_PATH   $ZJT_CONFIG_DIR/libexec（冒号分隔）
+
+环境变量:
+  ZJT_SESSION     会话名，默认 zjt
+  ZJT_CONFIG_DIR / ZJT_STATE_DIR / ZJT_DATA_DIR   覆盖目录
+  ZJT_EXTRA_PATH  额外子命令目录
+  NO_COLOR=1      关闭颜色
+EOF
+}
+
+die() { printf 'zjt: %s\n' "$*" >&2; exit 1; }
+
+# 显示名 → 处理脚本名。短参数与长参数等价。
+script_for() {
+  case "$1" in
+    enter|reenter|repair|list|status|kill|quit|tui) echo "layout" ;;
+    export|import) echo "init" ;;
+    *) echo "$1" ;;
+  esac
+}
+
+arg_for() {
+  case "$1" in
+    enter|reenter|repair|list|status|kill|quit|tui) echo "$1" ;;
+    export) echo "export" ;;
+    *) echo "" ;;
+  esac
+}
+
+main() {
+  local raw="${1:-enter}"
+  case "$raw" in
+    -h|--help|help) usage; return 0 ;;
+    -v|--version|version) printf 'zjt %s\n' "$ZJT_VERSION"; return 0 ;;
+  esac
+
+  local name sub script dir
+  name="${raw#-}"
+  name="${name#-}"
+  script=$(script_for "$name")
+  sub=$(arg_for "$name")
+
+  for dir in "$ZJT_ROOT/libexec" ${ZJT_EXTRA_PATH//:/ }; do
+    [ -n "$dir" ] || continue
+    if [ -x "$dir/zjt-$script" ]; then
+      if [ -n "$sub" ]; then
+        shift || true
+        exec "$dir/zjt-$script" "$sub" "$@"
+      fi
+      shift || true
+      exec "$dir/zjt-$script" "$@"
+    fi
+  done
+
+  die "没有这个子命令: $name（试 zjt -h；扩展目录: $ZJT_EXTRA_PATH）"
+}
+
+main "$@"

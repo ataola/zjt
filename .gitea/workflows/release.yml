@@ -1,0 +1,49 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: nas-deploy
+    steps:
+      - name: create gitea release with auto notes
+        env:
+          TOKEN: ${{ secrets.GITEA_TOKEN }}
+          API: ${{ github.server_url }}/api/v1
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, json, urllib.request, urllib.error
+          api=os.environ["API"].rstrip("/"); repo=os.environ["REPO"]; tag=os.environ["TAG"]; tok=os.environ["TOKEN"]
+          def req(p, m="GET", d=None):
+              r=urllib.request.Request(api+p, method=m,
+                  data=(json.dumps(d).encode() if d else None),
+                  headers={"Authorization":"token "+tok,"Content-Type":"application/json"})
+              try: return urllib.request.urlopen(r, timeout=20).read(), 200
+              except urllib.error.HTTPError as e: return e.read(), e.code
+          prev=None
+          raw,_=req("/repos/%s/releases?limit=5" % repo)
+          try:
+              for x in json.loads(raw):
+                  if not x.get("draft") and x.get("tag_name") != tag:
+                      prev=x["tag_name"]; break
+          except Exception: pass
+          notes=[]
+          if prev:
+              raw,_=req("/repos/%s/compare/%s...%s" % (repo, prev, tag))
+              try:
+                  for c in json.loads(raw).get("commits", []):
+                      f=(c.get("commit",{}).get("message","") or "").splitlines()
+                      if f: notes.append("- "+f[0])
+              except Exception: pass
+          body="\n".join(notes) if notes else "初始发布"
+          if prev: body="自 %s 的变更：\n%s" % (prev, body)
+          payload={"tag_name":tag,"name":tag,"body":body,"draft":False,"prerelease":"-" in tag.lstrip("v")}
+          raw,code=req("/repos/%s/releases" % repo, "POST", payload)
+          if code not in (200,201):
+              _,c2=req("/repos/%s/releases/tags/%s" % (repo, tag), "PATCH", {"name":tag,"body":body})
+              if c2 not in (200,201): raise SystemExit("release failed %s" % raw[:200])
+          print("release:", tag)
+          PY

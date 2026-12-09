@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# zjt sync — 事件仓同步：两台机器通过 git 交换事件与任务
+#
+# 用法:
+#   zjt sync init --local            本机先建仓（单机够用）
+#   zjt sync init <远端URL>          建仓并绑定远端
+#   zjt sync status                 分支 / 脏文件 / 领先落后
+#   zjt sync pull                   拉（--rebase，绝不做 merge 节点）
+#   zjt sync push                   提交本地事件并推
+#
+# 设计:
+#   每节点只写 events/<自己的 id>/*.tsv，所以两端永不同文件，
+#   rebase 不会冲突；tasks/ 与 checkpoints/ 由单写者维护。
+set -uo pipefail
+: "${ZJT_ROOT:?请通过 zjt 调用}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+zjt_require_node
+
+SD=$(zjt_sync_dir)
+need_git() { zjt_have git || { printf 'zjt sync: 需要 git\n' >&2; exit 1; }; }
+
+write_ignore() {
+  local f="$SD/.gitignore"
+  [ -f "$f" ] && return 0
+  cat >"$f" <<'EOF'
+# 状态日志不进仓
+*.log
+EOF
+}
+
+gitc() { git -C "$SD" "$@"; }
+
+cmd_init() {
+  need_git
+  mkdir -p "$SD"
+  if [ -d "$SD/.git" ]; then
+    warn "事件仓已存在：$SD"
+  else
+    git -C "$SD" init -q
+    write_ignore
+    mkdir -p "$SD/events/$(zjt_node_id)" "$SD/tasks" "$SD/checkpoints"
+    git -C "$SD" add -A
+    git -C "$SD" -c user.name="zjt" -c user.email="zjt@localhost" commit -q -m "init: 事件仓" || true
+    ok "事件仓建立 $SD"
+  fi
+  case "${1:-}" in
+    ""|--local) ;;
+    *)
+      git -C "$SD" remote remove origin 2>/dev/null || true
+      git -C "$SD" remote add origin "$1"
+      ok "远端 $1"
+      git -C "$SD" push -u origin HEAD 2>&1 | tail -2
+      ;;
+  esac
+}
+
+cmd_status() {
+  need_git
+  [ -d "$SD/.git" ] || { dim "事件仓未初始化（zjt sync init --local）"; return 0; }
+  printf '仓: %s\n' "$SD"
+  printf '分支: %s\n' "$(git -C "$SD" rev-parse --abbrev-ref HEAD 2>/dev/null)"
+  printf '远端: %s\n' "$(git -C "$SD" remote get-url origin 2>/dev/null || echo '（无）')"
+  local dirty
+  dirty=$(git -C "$SD" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+  [ "$dirty" -eq 0 ] && ok "工作区干净" || warn "$dirty 个未提交改动"
+  if git -C "$SD" remote get-url origin >/dev/null 2>&1; then
+    local ab
+    ab=$(git -C "$SD" rev-list --left-right --count '@{u}...HEAD' 2>/dev/null || true)
+    [ -n "$ab" ] && printf '落后/领先: %s\n' "$ab"
+  fi
+  printf '事件文件: %s 个\n' "$(find "$(zjt_events_dir)" -type f -name '*.tsv' 2>/dev/null | wc -l | tr -d ' ')"
+}
+
+cmd_pull() {
+  need_git
+  [ -d "$SD/.git" ] || { dim "事件仓未初始化"; return 0; }
+  git -C "$SD" pull --rebase --autostash || return $?
+  ok "已拉取"
+}
+
+cmd_push() {
+  need_git
+  [ -d "$SD/.git" ] || { dim "事件仓未初始化"; return 0; }
+  git -C "$SD" remote get-url origin >/dev/null 2>&1 || {
+    printf 'zjt sync push: 没配远端（zjt sync init <URL>）\n' >&2
+    return 1
+  }
+  if [ -n "$(git -C "$SD" status --porcelain 2>/dev/null)" ]; then
+    git -C "$SD" add -A
+    git -C "$SD" -c user.name="zjt" -c user.email="zjt@localhost" \
+      commit -q -m "events: $(zjt_node_name) $(now_iso)" || true
+  fi
+  git -C "$SD" push -q || return $?
+  ok "已推送"
+}
+
+case "${1:-status}" in
+  init) shift; cmd_init "$@" ;;
+  status) shift; cmd_status "$@" ;;
+  pull) shift; cmd_pull "$@" ;;
+  push) shift; cmd_push "$@" ;;
+  -h|--help|help) sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt sync: 未知动作 %s\n' "$1" >&2; exit 2 ;;
+esac

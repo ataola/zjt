@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# zjt doctor — 平台体检。缺什么直接说，不让你起来后才莫名其妙。
+#
+# 退出码: 0 全过（允许 warn）；1 有 fail。
+set -uo pipefail
+: "${ZJT_ROOT:?请通过 zjt 调用}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+
+fails=0
+warns=0
+
+need() { if zjt_have "$1"; then ok "$2"; else bad "$2"; fails=$((fails + 1)); fi; }
+want() { if zjt_have "$1"; then ok "$2"; else warn "$2"; warns=$((warns + 1)); fi; }
+
+printf '\n平台\n'
+need bash "bash $(bash --version 2>/dev/null | head -1 | awk '{print $4}')"
+if [ "${BASH_VERSINFO[0]:-0}" -ge 3 ]; then
+  if [ "${BASH_VERSINFO[0]}" -eq 3 ] && [ "${BASH_VERSINFO[1]:-0}" -lt 2 ]; then
+    bad "bash 需要 3.2+"; fails=$((fails + 1))
+  else
+    ok "bash 版本满足 3.2+（无关联数组依赖）"
+  fi
+else
+  bad "bash 版本过低"; fails=$((fails + 1))
+fi
+need tar "tar"
+need awk "awk"
+want git "git（同步事件仓需要）"
+want ssh "ssh（双机互联需要）"
+want tmux "tmux（交互布局需要；没有则只能 headless）"
+want screen "screen（tmux 的备选）"
+
+printf '\n目录\n'
+for d in "$ZJT_CONFIG_DIR" "$ZJT_STATE_DIR" "$ZJT_DATA_DIR"; do
+  if mkdir -p "$d" 2>/dev/null && [ -w "$d" ]; then ok "可写 $d"; else bad "不可写 $d"; fails=$((fails + 1)); fi
+done
+
+printf '\n节点\n'
+if zjt_node_id >/dev/null 2>&1; then
+  ok "id   $(zjt_node_id)"
+  ok "name $(zjt_node_name)"
+  local_file="$(zjt_node_file)"
+  dup=$(grep -c "^id[[:space:]]*=" "$local_file" 2>/dev/null); [ -n "$dup" ] || dup=0
+  [ "$dup" -eq 1 ] && ok "node.conf 里只有一个 id" || { bad "node.conf 有 $dup 个 id（克隆盘会撞）"; fails=$((fails + 1)); }
+else
+  bad "还没初始化：zjt init"
+  fails=$((fails + 1))
+fi
+
+printf '\n同步仓\n'
+sd=$(zjt_sync_dir)
+if [ -d "$sd/.git" ]; then
+  ok "事件仓已初始化 $sd"
+  if zjt_have git; then
+    r=$(git -C "$sd" remote 2>/dev/null | head -1)
+    [ -n "$r" ] && ok "远端 $r" || warn "没配远端（单机可忽略）"
+    dirty=$(git -C "$sd" status --porcelain 2>/dev/null | wc -l | tr -d ' ')
+    [ "$dirty" -eq 0 ] && ok "工作区干净" || warn "有 $dirty 个未提交改动"
+  fi
+else
+  warn "事件仓未初始化（zjt sync init <远端> 或 zjt sync init --local）"
+fi
+
+printf '\n适配器\n'
+for f in "$ZJT_ROOT"/adapters/*.conf "$ZJT_CONFIG_DIR"/adapters/*.conf; do
+  [ -f "$f" ] || continue
+  n=$(basename "$f" .conf)
+  bin=$(kv_get "$f" binary 2>/dev/null || true)
+  if [ -z "$bin" ]; then warn "$n：没写 binary"; warns=$((warns + 1)); continue; fi
+  if zjt_have "$bin"; then
+    ok "$n → $bin"
+  else
+    warn "$n → $bin 未安装"
+    warns=$((warns + 1))
+  fi
+done
+
+printf '\n可选能力\n'
+want python3 "python3（不是必需；v0.2 的 JSON 输出会用）"
+if [ -r /sys/fs/cgroup/cgroup.controllers ] || [ -d /sys/fs/cgroup/memory ]; then
+  ok "cgroup 可用（zjt gate 的资源上限能生效）"
+else
+  warn "cgroup 不可用（gate 会跳过限制，只做判断）"
+  warns=$((warns + 1))
+fi
+
+printf '\n结果: %d 个失败, %d 个提醒\n' "$fails" "$warns"
+[ "$fails" -eq 0 ]

@@ -1,0 +1,17 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  shell:
+    runs-on: nas-deploy
+    steps:
+      - uses: actions/checkout@v4
+      - name: syntax
+        run: |
+          for f in bin/zjt lib/zjt_lib.sh libexec/* scripts/*.sh tests/*.sh; do
+            bash -n "$f" || { echo "syntax: $f"; exit 1; }
+          done
+      - name: tests
+        run: bash tests/run.sh

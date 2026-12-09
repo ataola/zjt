@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# zjt rpc — 跨机调用：k=v 行协议，走 ssh 的 stdin/stdout
+#
+# 用法:
+#   zjt rpc call <peer>        把 stdin 的 k=v 发给对端，打印对端回执
+#   zjt rpc serve              对端侧入口（一般不手敲；被 ssh 调起）
+#
+# 协议（v0.1）:
+#   请求: 每行 key=value，第一行必须是 op=...
+#   回执: 每行 key=value，第一行 ok=1 / ok=0
+#
+# 加固建议：对端 authorized_keys 写
+#   command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 ...
+# 这样这把 key 只能调 rpc，拿不到 shell。
+set -uo pipefail
+: "${ZJT_ROOT:?请通过 zjt 调用}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+
+peer_target() { kv_get "$(zjt_node_file)" "peer.$1" 2>/dev/null || true; }
+
+# 从 stdin 读 k=v 到临时文件
+read_req() {
+  REQ=$(mktemp "${TMPDIR:-/tmp}/zjt-rpc.XXXXXX") || exit 1
+  trap 'rm -f "$REQ"' EXIT
+  cat >"$REQ"
+}
+
+req() { kv_get "$REQ" "$1" 2>/dev/null || true; }
+
+reply() { printf '%s\n' "$@"; }
+
+serve_one() {
+  local op
+  op=$(req op)
+  case "$op" in
+    ping)
+      reply ok=1 node="$(zjt_node_name)" ts="$(now_iso)"
+      ;;
+    capabilities)
+      local mux=none
+      zjt_have tmux && mux=tmux
+      [ "$mux" = none ] && zjt_have screen && mux=screen
+      local feats=""
+      { [ -d /sys/fs/cgroup ] && feats="cgroup"; } 2>/dev/null || true
+      reply ok=1 "node=$(zjt_node_name)" "id=$(zjt_node_id 2>/dev/null || echo '')" \
+        "proto=1" "os=$(uname -s)" "mux=$mux" "features=$feats"
+      ;;
+    status)
+      reply ok=1 node="$(zjt_node_name)"
+      zjt_registry | while IFS='	' read -r a st ts task note; do
+        reply "agent.$a=$st|$ts|${note:-$task}"
+      done
+      ;;
+    lease.take)
+      local out rc ttl
+      ttl=$(req ttl); [ -n "$ttl" ] || ttl=900
+      out=$("$ZJT_ROOT/libexec/zjt-lease" take "$(req scope)" --holder "$(req holder)" --ttl "$ttl" 2>&1)
+      rc=$?
+      if [ "$rc" -eq 0 ]; then reply ok=1 "$out"; else reply ok=0 "$out"; fi
+      ;;
+    lease.free)
+      local out rc
+      out=$("$ZJT_ROOT/libexec/zjt-lease" free "$(req scope)" --holder "$(req holder)" 2>&1)
+      rc=$?
+      if [ "$rc" -eq 0 ]; then reply ok=1 "$out"; else reply ok=0 "$out"; fi
+      ;;
+    task.dispatch)
+      local id="${ZJT_RPC_ID:-$(req id)}" f
+      id="${id:-t-$(zjt_new_id)}"
+      f="$(zjt_tasks_dir)/$id.task"
+      mkdir -p "$(zjt_tasks_dir)"
+      : >"$f"
+      kv_set "$f" id "$id"
+      kv_set "$f" to "$(req to)"
+      kv_set "$f" from "$(req from)"
+      kv_set "$f" scope "$(req scope)"
+      kv_set "$f" goal "$(req goal)"
+      kv_set "$f" acceptance "$(req acceptance)"
+      kv_set "$f" state queued
+      kv_set "$f" created "$(now_iso)"
+      reply ok=1 "id=$id" "node=$(zjt_node_name)"
+      # 派单后立刻在本地跑一遍（v0.1 同步执行；结果进 tasks/<id>.log）
+      "$ZJT_ROOT/libexec/zjt-task" send "$id" >/dev/null 2>&1 || true
+      ;;
+    *)
+      reply ok=0 "error=未知 op: ${op:-（空）}"
+      ;;
+  esac
+}
+
+case "${1:-}" in
+  serve)
+    read_req
+    serve_one
+    ;;
+  call)
+    peer="${2:-}"
+    [ -n "$peer" ] || { printf 'zjt rpc call: 需要 peer\n' >&2; exit 2; }
+    tgt=$(peer_target "$peer")
+    if [ -z "$tgt" ]; then
+      if [ "$peer" = "$(zjt_node_name 2>/dev/null)" ] || [ "$peer" = "$(zjt_node_id 2>/dev/null)" ] \
+         || [ "$peer" = local ] || [ "$peer" = self ]; then
+        cat | "$0" serve
+        exit $?
+      fi
+      printf 'zjt rpc: 没有配 peer.%s\n' "$peer" >&2
+      exit 1
+    fi
+    cat | ssh -o BatchMode=yes "$tgt" 'zjt rpc serve'
+    ;;
+  -h|--help|help|"")
+    sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+  *)
+    printf 'zjt rpc: 未知动作 %s\n' "$1" >&2
+    exit 2
+    ;;
+esac
