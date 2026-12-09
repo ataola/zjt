@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Documentation
 
+- `docs/ROADMAP.md`: positioning (substrate, not framework), principles, permanent non-goals and the v0.5–v1.0 plan.
 - `docs/PUBLISHING.md`: the manual gate before publishing on GitHub, and `.github/workflows/ci.yml` for the mirror.
 
 ## [0.4.1] - 2026-12-09
