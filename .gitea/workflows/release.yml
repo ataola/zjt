@@ -38,6 +38,11 @@ jobs:
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           printf '%s' "$TOKEN" | docker login "$host" -u "$REGISTRY_USER" --password-stdin
           docker build -t "$image" .
+          built="$(docker run --rm "$image" --version | awk '{print $2}')"
+          if [ "$built" != "$version" ]; then
+            echo "version mismatch: image says $built, tag says $version" >&2
+            exit 1
+          fi
           docker push "$image"
           case "$version" in
             *-*) ;; # prerelease: do not move latest

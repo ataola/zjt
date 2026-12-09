@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Release workflow: on a `v*` tag it builds the container image, checks that `zjt --version` matches the tag, and pushes it to the Gitea package registry (with `latest` only for non-prerelease tags).
 - `extensions/dashboard/zjt-dashboard`: optional read-only HTML snapshot of events, tasks and leases (no server, no writes).
 
 ## [0.6.0] - 2026-12-09

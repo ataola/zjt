@@ -52,6 +52,11 @@ Rules:
 Gitea also supports generic, npm, PyPI, Go, Cargo and other package types; use
 the one that matches the artifact instead of inventing a custom layout.
 
+Automation: the release workflow builds and pushes `<registry>/<owner>/<repo>:<version>`
+on every `v*` tag. It refuses to push when `zjt --version` does not match the tag,
+and only moves `latest` for non-prerelease tags. It needs a `REGISTRY_TOKEN` secret
+with `write:package`.
+
 ## Releases
 
 - Tag `vX.Y.Z` on `main`; CI generates the notes from commits.
