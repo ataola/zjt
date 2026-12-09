@@ -126,6 +126,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt ckpt` | Checkpoints: `new`, `list`, `show`, `done`, `lint` |
 | `zjt rpc` | Cross-machine calls: `serve`, `call` |
 | `zjt sync` | Event repository: `init`, `status`, `pull`, `push` |
+| `zjt peer` | Peers: `add`, `list` (reachability probe), `remove` |
 | `zjt wt` | Worktrees: `new`, `ls`, `path`, `rm` |
 | `zjt gate` | Resource pressure verdict (`--json`, `--quiet`) |
 | `zjt heavy` | Run a heavy command under limits |

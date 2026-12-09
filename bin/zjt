@@ -79,6 +79,7 @@ Core commands:
   lease      write leases: take|free|status|break (zjt lease -h)
   rpc        cross-machine calls: serve|call (ssh, k=v line protocol)
   sync       event repository: status|init|pull|push (zjt sync -h)
+  peer       peers: add|list|remove, with reachability probe (zjt peer -h)
   wt         worktrees: new|ls|done|rm (zjt wt -h)
   outbox     pending dispatches: list|add|flush|drop (backoff retry)
   ckpt       checkpoints: new|list|show|done|lint (60-line budget)

@@ -33,6 +33,15 @@ kv_set() { # <file> <key> <value>
   mv "$tmp" "$f"
 }
 
+kv_del() { # <file> <key>
+  local f="$1" k="$2" tmp
+  [ -f "$f" ] || return 1
+  tmp="$f.tmp.$$"
+  awk -F= -v k="$k" '
+    { key=$1; sub(/^[ \t]*/, "", key); sub(/[ \t]*$/, "", key)
+      if (key != k) print }' "$f" >"$tmp" && mv "$tmp" "$f"
+}
+
 # ---- directories and node ----------------------------------------------------
 
 zjt_node_file() { printf '%s/node.conf' "$ZJT_CONFIG_DIR"; }

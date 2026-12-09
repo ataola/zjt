@@ -126,6 +126,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt ckpt` | 断点：`new` `list` `show` `done` `lint` |
 | `zjt rpc` | 跨机调用：`serve` `call` |
 | `zjt sync` | 事件仓：`init` `status` `pull` `push` |
+| `zjt peer` | 对端：`add` `list`（可达性探测）`remove` |
 | `zjt wt` | 工作树：`new` `ls` `path` `rm` |
 | `zjt gate` | 资源判定（`--json` / `--quiet`） |
 | `zjt heavy` | 受限运行重活 |

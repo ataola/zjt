@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+# zjt peer — manage peers in node.conf
+#
+# Usage:
+#   zjt peer add <name> <ssh-target>    add or update a peer
+#   zjt peer list [--json] [--no-probe] list peers; probe rpc ping when target is set
+#   zjt peer remove <name>              delete a peer
+#
+# A peer name is what you write after @ in `agent@node`:
+#   peer.server = user@host
+#   zjt task new --to claude@server ...
+set -uo pipefail
+: "${ZJT_ROOT:?invoke through zjt}"
+. "$ZJT_ROOT/lib/zjt_lib.sh"
+zjt_require_node
+
+valid_name() {
+  case "${1:-}" in
+    ""|*[!A-Za-z0-9._-]*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+# name<TAB>target, sorted
+peers() {
+  awk -F= '
+    { k=$1; sub(/^[ \t]*/, "", k); sub(/[ \t]*$/, "", k)
+      if (k ~ /^peer\.[A-Za-z0-9._-]+$/) {
+        sub(/^peer\./, "", k)
+        v=$0; sub(/^[^=]*=/, "", v); sub(/^[ \t]+/, "", v); sub(/[ \t]+$/, "", v)
+        print k "\t" v
+      } }' "$(zjt_node_file)" | sort
+}
+
+probe() { # <target>
+  printf 'op=ping\n' | ssh -o BatchMode=yes -o ConnectTimeout=5 "$1" 'zjt rpc serve' 2>/dev/null | grep -q '^ok=1'
+}
+
+cmd_add() {
+  local name="${1:-}" target="${2:-}"
+  valid_name "$name" || { printf 'zjt peer add: name may contain letters, digits, dot, dash and underscore\n' >&2; exit 2; }
+  [ -n "$target" ] || { printf 'zjt peer add: ssh target is required\n' >&2; exit 2; }
+  kv_set "$(zjt_node_file)" "peer.$name" "$target"
+  ok "peer.$name = $target"
+}
+
+cmd_remove() {
+  local name="${1:-}"
+  valid_name "$name" || { printf 'zjt peer remove: invalid name\n' >&2; exit 2; }
+  if kv_get "$(zjt_node_file)" "peer.$name" >/dev/null 2>&1; then
+    kv_del "$(zjt_node_file)" "peer.$name"
+    ok "removed peer.$name"
+  else
+    dim "no such peer: $name"
+  fi
+}
+
+cmd_list() {
+  local json=0 do_probe=1 name target state first=1 any=0 rows
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --json) json=1; shift ;;
+      --no-probe) do_probe=0; shift ;;
+      -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+      *) printf 'zjt peer list: unknown argument %s\n' "$1" >&2; exit 2 ;;
+    esac
+  done
+  rows=$(peers)
+  if [ "$json" -eq 1 ]; then
+    printf '['
+    while IFS='	' read -r name target; do
+      [ -n "$name" ] || continue
+      [ "$first" -eq 1 ] || printf ','
+      first=0
+      if [ "$do_probe" -eq 1 ]; then
+        if probe "$target"; then state=true; else state=false; fi
+        printf '{%s,%s,"reachable":%s}' "$(json_field name "$name")" "$(json_field target "$target")" "$state"
+      else
+        printf '{%s,%s,"reachable":null}' "$(json_field name "$name")" "$(json_field target "$target")"
+      fi
+    done <<EOF
+$rows
+EOF
+    printf ']\n'
+    return 0
+  fi
+  [ -n "$rows" ] || { dim "no peers"; return 0; }
+  printf '%-16s %-30s %s\n' NAME TARGET STATE
+  while IFS='	' read -r name target; do
+    [ -n "$name" ] || continue
+    any=1
+    if [ "$do_probe" -eq 1 ]; then
+      if probe "$target"; then state="ok"; else state="unreachable"; fi
+    else
+      state="-"
+    fi
+    printf '%-16s %-30s %s\n' "$name" "$target" "$state"
+  done <<EOF
+$rows
+EOF
+  [ "$any" -eq 1 ] || dim "no peers"
+}
+
+case "${1:-list}" in
+  add) shift; cmd_add "$@" ;;
+  list|ls) shift; cmd_list "$@" ;;
+  remove|rm) shift; cmd_remove "$@" ;;
+  -h|--help|help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) printf 'zjt peer: unknown action %s\n' "$1" >&2; exit 2 ;;
+esac

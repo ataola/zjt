@@ -126,6 +126,7 @@ command="zjt rpc serve",no-pty,no-agent-forwarding ssh-ed25519 AAAA... zjt
 | `zjt ckpt` | チェックポイント: `new` `list` `show` `done` `lint` |
 | `zjt rpc` | マシン間呼び出し: `serve` `call` |
 | `zjt sync` | イベントリポジトリ: `init` `status` `pull` `push` |
+| `zjt peer` | ピア: `add` `list`（到達性チェック）`remove` |
 | `zjt wt` | ワークツリー: `new` `ls` `path` `rm` |
 | `zjt gate` | リソース判定（`--json` / `--quiet`） |
 | `zjt heavy` | 制限付きで重い処理を実行 |

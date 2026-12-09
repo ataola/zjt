@@ -83,6 +83,18 @@ check "outbox flush (still unreachable, backs off)" "$Z" outbox flush
 grep -q "attempts = 1" "$ZJT_STATE_DIR/run/outbox/$tid2" && { pass=$((pass+1)); printf 'ok   backoff count incremented\n'; } || { fail=$((fail+1)); printf 'FAIL count not incremented\n'; }
 check "outbox drop" "$Z" outbox drop "$tid2"
 
+printf '\n== peers ==\n'
+check "peer add" "$Z" peer add server user@example.invalid
+grep -q "peer.server = user@example.invalid" "$ZJT_CONFIG_DIR/node.conf" && { pass=$((pass+1)); printf 'ok   peer written to node.conf\n'; } || { fail=$((fail+1)); printf 'FAIL peer not written\n'; }
+out=$("$Z" peer list --no-probe)
+case "$out" in *server*) pass=$((pass+1)); printf 'ok   peer listed\n';; *) fail=$((fail+1)); printf 'FAIL peer missing from list\n';; esac
+out=$("$Z" peer list --no-probe --json)
+case "$out" in *'"name":"server"'*) pass=$((pass+1)); printf 'ok   peer json\n';; *) fail=$((fail+1)); printf 'FAIL peer json\n';; esac
+check_fail "invalid peer name rejected" "$Z" peer add "bad name" x
+check "peer remove" "$Z" peer remove server
+out=$("$Z" peer list --no-probe)
+case "$out" in *server*) fail=$((fail+1)); printf 'FAIL peer not removed\n';; *) pass=$((pass+1)); printf 'ok   peer removed\n';; esac
+
 printf '\n== JSON output ==\n'
 json_ok() { # read JSON from stdin; pass when no validator exists
   if command -v python3 >/dev/null 2>&1; then
