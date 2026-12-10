@@ -71,6 +71,13 @@ Files that carry the rest (versioned, no UI needed): `.github/labels.yml`
 `.github/ISSUE_TEMPLATE/*.yml` (issue forms), `AGENTS.md` and
 `.github/copilot-instructions.md` for coding agents.
 
+Sync rule after a GitHub merge: the merge lands on GitHub only, so on the Mac run
+`git pull --rebase github main` and push the result to Gitea (`origin`). Do that
+**before** committing anything to Gitea, otherwise the two remotes diverge and
+Gitea needs a force-push with `enable_force_push` flipped on temporarily
+(done once, 2026-12-10). Set the merge button to squash only so merges do not
+add merge commits.
+
 Not done on purpose:
 
 - No automatic PR labeler. `pull_request_target` is blocked by default in public
