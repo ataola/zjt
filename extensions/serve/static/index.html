@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>zjt serve</title>
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<header>
+  <div>
+    <h1>zjt serve</h1>
+    <p class="sub"><span id="demo-badge" class="badge" hidden>demo data</span>
+      <span id="generated">loading…</span></p>
+  </div>
+  <div class="status" id="status">connecting…</div>
+</header>
+
+<main>
+  <section class="cards" id="cards"></section>
+
+  <section>
+    <div class="section-head">
+      <h2>Timeline</h2>
+      <input id="filter" type="search" placeholder="filter by agent, node, text…">
+    </div>
+    <div class="timeline" id="timeline"><p class="empty">no events yet</p></div>
+  </section>
+
+  <section>
+    <h2>Tasks</h2>
+    <div class="table-wrap"><table id="tasks">
+      <thead><tr><th>ID</th><th>State</th><th>To</th><th>Goal</th><th>Created</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Leases</h2>
+    <div class="table-wrap"><table id="leases">
+      <thead><tr><th>Scope</th><th>Holder</th><th>Taken</th><th>Left</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Nodes</h2>
+    <div class="table-wrap"><table id="nodes">
+      <thead><tr><th>Node</th><th>Last seen</th><th>Events</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+</main>
+
+<footer>read-only · plain files · no platform lock-in</footer>
+</body>
+</html>

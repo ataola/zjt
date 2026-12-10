@@ -11,12 +11,20 @@ jobs:
       - name: syntax
         run: |
           set -e
-          for f in bin/zjt lib/zjt_lib.sh libexec/* scripts/*.sh tests/*.sh; do
+          for f in bin/zjt lib/zjt_lib.sh libexec/* scripts/*.sh tests/*.sh extensions/serve/zjt-serve; do
             [ -f "$f" ] || continue
             head -1 "$f" | grep -q bash || continue
             echo "== $f"
             bash -n "$f"
           done
+      - name: serve tests
+        run: |
+          if command -v go >/dev/null 2>&1; then
+            (cd extensions/serve && go test ./...)
+          else
+            echo "go not installed, skipping serve tests"
+          fi
+
       - name: tests
         run: bash tests/run.sh
       - name: contract

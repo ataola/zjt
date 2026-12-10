@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `extensions/serve`: optional read-only web view (timeline, tasks, leases, nodes) with `--demo`, localhost default and `--token` for remote access.
+
 ### Documentation
 
 - `docs/ORCHESTRATION.md`: how to connect an AI CLI, the commands agents use, and three orchestration patterns (human, scripted, agent-led).

@@ -24,6 +24,21 @@ zjt dashboard --out ~/zjt-dashboard.html
 - Do not hide core behaviour: an extension cannot shadow a bundled subcommand.
 - No secrets in generated output. Escape everything you print into HTML.
 
+## Included: serve
+
+`extensions/serve` is a read-only web view: agents, tasks, leases, timeline and
+node health, built from the same event files. It is optional and never a
+dependency of the core.
+
+```bash
+(cd extensions/serve && go build -o zjt-serve-bin .)
+zjt serve --demo            # sample data, no setup
+zjt serve                   # real event repository
+```
+
+Localhost by default; `--token` for remote access; SSH tunnel recommended.
+Read-only: no task edits and no lease writes. See `extensions/serve/README.md`.
+
 ## Included: dashboard
 
 `extensions/dashboard/zjt-dashboard` produces one self-contained HTML file from

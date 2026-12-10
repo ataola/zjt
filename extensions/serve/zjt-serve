@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# zjt serve — run the optional read-only web view.
+#
+# Build once: (cd extensions/serve && go build -o zjt-serve-bin .)
+# Then:       zjt serve [--demo] [--port 8787]
+set -uo pipefail
+self="${BASH_SOURCE[0]}"
+while [ -L "$self" ]; do
+  d=$(cd -P "$(dirname "$self")" && pwd)
+  self=$(readlink "$self")
+  case "$self" in
+    /*) ;;
+    *) self="$d/$self" ;;
+  esac
+done
+dir=$(cd -P "$(dirname "$self")" && pwd)
+
+if [ -x "$dir/zjt-serve-bin" ]; then
+  exec "$dir/zjt-serve-bin" "$@"
+fi
+if command -v go >/dev/null 2>&1; then
+  cd "$dir" && exec go run . "$@"
+fi
+printf 'zjt serve: build it first:\n  (cd %s && go build -o zjt-serve-bin .)\n' "$dir" >&2
+exit 1
