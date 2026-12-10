@@ -46,7 +46,7 @@ bash -n bin/zjt lib/zjt_lib.sh libexec/* scripts/*.sh tests/*.sh
 bash tests/run.sh
 ```
 
-Both must pass. New behavior needs a new assertion in `tests/run.sh`. Tests must not depend on the network, the clock, or the host's CPU load.
+Both must pass. `tests/contract.sh` additionally guards the public formats in `docs/COMPATIBILITY.md`; run it when you touch events, tasks, leases, RPC or JSON output. New behavior needs a new assertion in `tests/run.sh`. Tests must not depend on the network, the clock, or the host's CPU load.
 
 ## Commits
 

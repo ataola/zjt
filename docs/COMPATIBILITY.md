@@ -106,7 +106,7 @@ These may change in any release:
 
 ## v1.0 exit criteria
 
-- [ ] The contracts above are documented and covered by tests.
+- [x] The contracts above are documented and covered by `tests/contract.sh`.
 - [ ] Deprecation process exercised at least once.
 - [ ] GitHub publication done (#20) and one external install verified.
 - [ ] Japanese and Korean docs reviewed by native speakers (#13).

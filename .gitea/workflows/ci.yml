@@ -37,3 +37,6 @@ jobs:
 
       - name: tests
         run: bash tests/run.sh
+
+      - name: contract
+        run: bash tests/contract.sh
