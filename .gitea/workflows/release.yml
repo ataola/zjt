@@ -22,6 +22,23 @@ jobs:
           git checkout -q FETCH_HEAD
           echo "checked out: $(git log --oneline -1)"
 
+      # Optional web view: build binaries so users do not need Go.
+      - name: build serve binaries
+        run: |
+          set -e
+          if ! command -v go >/dev/null 2>&1; then
+            echo "go not installed; skipping serve binaries"
+            exit 0
+          fi
+          mkdir -p dist
+          cd extensions/serve
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            os="${target%/*}"; arch="${target#*/}"
+            GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 \
+              go build -trimpath -ldflags "-s -w" -o "../../dist/zjt-serve-$os-$arch" .
+          done
+          ls -l ../../dist
+
       # REGISTRY_TOKEN is a token with write:package. REGISTRY_USER is the account it belongs to.
       - name: build and push container image
         env:
@@ -91,3 +108,28 @@ jobs:
               if c2 not in (200,201): raise SystemExit("release failed %s" % raw[:200])
           print("release:", tag)
           PY
+
+      - name: attach serve binaries to the release
+        env:
+          TOKEN: ${{ secrets.GITEA_TOKEN }}
+          API: ${{ github.server_url }}/api/v1
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -e
+          [ -d dist ] || { echo "no dist directory"; exit 0; }
+          id=$(python3 - <<'PY'
+          import json, os, urllib.request
+          api = os.environ["API"].rstrip("/")
+          r = urllib.request.Request(api + "/repos/%s/releases/tags/%s" % (os.environ["REPO"], os.environ["TAG"]),
+                                     headers={"Authorization": "token " + os.environ["TOKEN"]})
+          print(json.load(urllib.request.urlopen(r, timeout=20))["id"])
+          PY
+          )
+          for f in dist/*; do
+            [ -f "$f" ] || continue
+            name=$(basename "$f")
+            curl -fsS -o /dev/null -w "asset $name -> %{http_code}\n" \
+              -X POST "$API/repos/$REPO/releases/$id/assets?name=$name" \
+              -H "Authorization: token $TOKEN" -F "attachment=@$f"
+          done

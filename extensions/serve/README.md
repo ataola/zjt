@@ -24,6 +24,20 @@ zjt serve --demo
 Without a built binary the wrapper falls back to `go run .`, which is fine for
 development but slower to start.
 
+## Release binaries
+
+Each `v*` release attaches four binaries:
+
+```
+zjt-serve-linux-amd64
+zjt-serve-linux-arm64
+zjt-serve-darwin-amd64
+zjt-serve-darwin-arm64
+```
+
+Download one, `chmod +x`, and run it next to the extension wrapper (or replace
+`zjt-serve-bin` in `extensions/serve/`). No Go needed on the target machine.
+
 ## Flags
 
 | Flag | Default | Meaning |

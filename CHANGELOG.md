@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-10
+
 ### Added
 
-- `extensions/serve`: optional read-only web view (timeline, tasks, leases, nodes) with `--demo`, localhost default and `--token` for remote access.
+- `extensions/serve`: optional read-only web view (overview, timeline, tasks, leases, nodes) with `--demo`, localhost default, `--token` for remote access and SSE updates.
+- Release assets: cross-compiled `zjt-serve` binaries for linux/darwin, amd64/arm64, attached to each release.
+- `scripts/orchestrate-demo.sh`: a runnable orchestration demo with fake adapters (lease, dispatch, wait, failure, checkpoint, dashboard).
+- `zjt agent status` now ignores task events when folding agent state.
 
 ### Documentation
 
@@ -24,8 +29,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- `scripts/orchestrate-demo.sh`: a runnable orchestration demo with fake adapters (lease, dispatch, wait, failure, checkpoint, dashboard).
-- `zjt agent status` now ignores task events when folding agent state.
 - Custom command name and profile: `scripts/install.sh --name NAME [--profile NAME]`; `ZJT_NAME` drives the banner, version, error prefix and default session; `ZJT_REMOTE_CMD` controls the peer command.
 - Installer guard: `scripts/install.sh` refuses to replace a `zjt` that points to another checkout unless `--force` is passed.
 - `tests/contract.sh`: 46 assertions for the public contracts (event columns, task/lease fields, checkpoint format, RPC replies, exit codes, JSON shapes).
@@ -126,7 +129,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wt`: worktree isolation.
 - `tests/run.sh`: full flow in a temporary HOME, never touching real configuration.
 
-[Unreleased]: https://github.com/ataola/zjt/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/ataola/zjt/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/ataola/zjt/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/ataola/zjt/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ataola/zjt/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ataola/zjt/compare/v0.5.0...v0.6.0
