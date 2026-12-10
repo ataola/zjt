@@ -71,6 +71,16 @@ zjt init --name "$(hostname)"
 zjt doctor
 ```
 
+**自定义命令名与 profile**
+
+```bash
+./scripts/install.sh --name zs --profile zs   # 命令叫 zs，目录独立
+zs init --name mybox
+```
+
+别名会改 banner、`--version`、错误前缀和默认会话名。profile 把配置/状态/数据放到
+`~/.config/zs`、`~/.local/state/zs`、`~/.local/share/zs`。对端要用同名命令，或设置 `ZJT_REMOTE_CMD`。
+
 安装脚本不会覆盖指向其他目录的 `zjt`；确需替换才加 `--force`。
 
 排障只认 `zjt doctor`：它会报告 bash 版本、缺失工具、目录权限、节点身份、同步仓状态、适配器可执行文件与 cgroup 支持。

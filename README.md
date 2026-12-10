@@ -71,6 +71,17 @@ zjt init --name "$(hostname)"
 zjt doctor
 ```
 
+**Custom name and profile**
+
+```bash
+./scripts/install.sh --name zs --profile zs   # command `zs`, isolated directories
+zs init --name mybox
+```
+
+The alias changes the banner, `--version`, the error prefix and the default session
+name. A profile moves config/state/data to `~/.config/zs`, `~/.local/state/zs` and
+`~/.local/share/zs`. Peers must use the same command name, or set `ZJT_REMOTE_CMD`.
+
 The installer refuses to replace an existing `zjt` that points to another checkout; use `--force` only when you mean it.
 
 `zjt doctor` is the only supported entry point for troubleshooting: it reports the bash version, missing tools, directory permissions, node identity, sync repo state, adapter binaries and cgroup support.

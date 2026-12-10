@@ -7,19 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-10
+
+### Documentation
+
+- `docs/COMPATIBILITY.md`: stable contracts, deprecation process and v1.0 exit criteria.
+- `docs/GITEA.md`: how this repository uses Wiki, Projects and Packages (issues = backlog, board = view, packages = artifacts).
+
+### Added
+
+- Custom command name and profile: `scripts/install.sh --name NAME [--profile NAME]`; `ZJT_NAME` drives the banner, version, error prefix and default session; `ZJT_REMOTE_CMD` controls the peer command.
+- Installer guard: `scripts/install.sh` refuses to replace a `zjt` that points to another checkout unless `--force` is passed.
+- `tests/contract.sh`: 46 assertions for the public contracts (event columns, task/lease fields, checkpoint format, RPC replies, exit codes, JSON shapes).
+- Release workflow: on a `v*` tag it builds the container image, checks that `zjt --version` matches the tag, and pushes it to the Gitea package registry (with `latest` only for non-prerelease tags).
+
 ## [0.7.0] - 2026-12-09
 
 ### Documentation
 
-- `docs/GITEA.md`: how this repository uses Wiki, Projects and Packages (issues = backlog, board = view, packages = artifacts).
-- `docs/COMPATIBILITY.md`: stable contracts, deprecation process and v1.0 exit criteria.
 - `docs/INTEROP.md`: MCP/A2A position — no protocol in the core, read-only MCP server as a future extension, no A2A bridge without a named consumer.
 
 ### Added
 
-- Installer guard: `scripts/install.sh` refuses to replace a `zjt` that points to another checkout unless `--force` is passed.
-- `tests/contract.sh`: 46 assertions for the public contracts (event columns, task/lease fields, checkpoint format, RPC replies, exit codes, JSON shapes).
-- Release workflow: on a `v*` tag it builds the container image, checks that `zjt --version` matches the tag, and pushes it to the Gitea package registry (with `latest` only for non-prerelease tags).
 - `extensions/dashboard/zjt-dashboard`: optional read-only HTML snapshot of events, tasks and leases (no server, no writes).
 
 ## [0.6.0] - 2026-12-09
@@ -107,7 +116,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wt`: worktree isolation.
 - `tests/run.sh`: full flow in a temporary HOME, never touching real configuration.
 
-[Unreleased]: https://github.com/ataola/zjt/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/ataola/zjt/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/ataola/zjt/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ataola/zjt/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/ataola/zjt/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/ataola/zjt/compare/v0.4.1...v0.5.0

@@ -12,7 +12,7 @@
 
 set -uo pipefail
 
-ZJT_VERSION="0.7.0"
+ZJT_VERSION="0.8.0"
 
 zjt_self_dir() {
   local s="${BASH_SOURCE[0]}" d
@@ -33,17 +33,25 @@ ZJT_ROOT=$(cd -P "$ZJT_ROOT" && pwd)
 ZJT_CONFIG_DIR="${ZJT_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/zjt}"
 ZJT_STATE_DIR="${ZJT_STATE_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/zjt}"
 ZJT_DATA_DIR="${ZJT_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/zjt}"
-ZJT_SESSION="${ZJT_SESSION:-zjt}"
+ZJT_NAME="${ZJT_NAME:-$(basename "$0")}"
+case "$ZJT_NAME" in
+  ""|*[!A-Za-z0-9._-]*) ZJT_NAME=zjt ;;
+esac
+ZJT_SESSION="${ZJT_SESSION:-$ZJT_NAME}"
 # Extension path: private or third-party subcommands, colon separated
 ZJT_EXTRA_PATH="${ZJT_EXTRA_PATH:-$ZJT_CONFIG_DIR/libexec}"
 
-export ZJT_VERSION ZJT_ROOT ZJT_CONFIG_DIR ZJT_STATE_DIR ZJT_DATA_DIR ZJT_SESSION ZJT_EXTRA_PATH
+export ZJT_VERSION ZJT_NAME ZJT_ROOT ZJT_CONFIG_DIR ZJT_STATE_DIR ZJT_DATA_DIR ZJT_SESSION ZJT_EXTRA_PATH
 
 banner() {
   # Interactive terminals only; pipes and redirects stay clean (`zjt --help | grep`).
   [ -t 1 ] || return 0
   [ "${ZJT_NO_BANNER:-0}" = "1" ] && return 0
   local c='' d='' o=''
+  if [ "$ZJT_NAME" != zjt ]; then
+    printf '%s — the Swiss Army knife for AI-era workflows · v%s\n\n' "$ZJT_NAME" "$ZJT_VERSION"
+    return 0
+  fi
   if [ -z "${NO_COLOR:-}" ]; then
     c=$'\033[38;5;45m'; d=$'\033[38;5;245m'; o=$'\033[0m'
   fi
@@ -60,9 +68,8 @@ banner() {
 
 usage() {
   banner
+  printf '%s — the entry point for multi-AI workflows\n\n' "$ZJT_NAME"
   cat <<'EOF'
-zjt — the entry point for multi-AI workflows
-
 Usage:
   zjt                    enter the layout session (create or repair)
   zjt <command> [args]   dispatch to libexec/zjt-<command>
@@ -97,12 +104,14 @@ Environment:
   ZJT_SESSION     session name, default zjt
   ZJT_CONFIG_DIR / ZJT_STATE_DIR / ZJT_DATA_DIR   override directories
   ZJT_EXTRA_PATH  extra subcommand directory
+  ZJT_NAME        display name (defaults to the invoked command name)
+  ZJT_REMOTE_CMD  command used on peers, default "zjt rpc serve"
   ZJT_NO_BANNER   1 = do not print the startup banner
   NO_COLOR=1      disable colours
 EOF
 }
 
-die() { printf 'zjt: %s\n' "$*" >&2; exit 1; }
+die() { printf '%s: %s\n' "$ZJT_NAME" "$*" >&2; exit 1; }
 
 # Display name -> handler script. Short and long forms are equivalent.
 script_for() {
@@ -126,7 +135,7 @@ main() {
   local raw="${1:-enter}"
   case "$raw" in
     -h|--help|help) usage; return 0 ;;
-    -v|--version|version) printf 'zjt %s\n' "$ZJT_VERSION"; return 0 ;;
+    -v|--version|version) printf '%s %s\n' "$ZJT_NAME" "$ZJT_VERSION"; return 0 ;;
   esac
 
   local name sub script dir

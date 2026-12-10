@@ -167,7 +167,7 @@ cmd_send() {
     printf 'scope=%s\n' "$(kv_get "$f" scope)"
     printf 'goal=%s\n' "$(kv_get "$f" goal)"
     printf 'acceptance=%s\n' "$(kv_get "$f" acceptance)"
-  } | ssh -o BatchMode=yes -o ConnectTimeout=5 "$tgt" 'zjt rpc serve' || {
+  } | ssh -o BatchMode=yes -o ConnectTimeout=5 "$tgt" "${ZJT_REMOTE_CMD:-zjt rpc serve}" || {
     printf 'zjt task: peer unreachable (%s); queued in the outbox\n' "$tgt" >&2
     kv_set "$f" state queued
     zjt_event task.queued "$(zjt_node_name)" "" "$id" "" "peer unreachable"

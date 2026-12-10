@@ -34,7 +34,7 @@ peers() {
 }
 
 probe() { # <target>
-  printf 'op=ping\n' | ssh -o BatchMode=yes -o ConnectTimeout=5 "$1" 'zjt rpc serve' 2>/dev/null | grep -q '^ok=1'
+  printf 'op=ping\n' | ssh -o BatchMode=yes -o ConnectTimeout=5 "$1" "${ZJT_REMOTE_CMD:-zjt rpc serve}" 2>/dev/null | grep -q '^ok=1'
 }
 
 cmd_add() {
@@ -81,9 +81,10 @@ cmd_allow() {
     ssh-*|ecdsa-*|sk-*) ;;
     *) printf 'zjt peer allow: %s does not look like an SSH public key\n' "$key" >&2; exit 1 ;;
   esac
+  local remote_cmd="${ZJT_REMOTE_CMD:-${ZJT_NAME:-zjt} rpc serve}"
   printf 'Append this line to authorized_keys on %s:\n\n' "$target"
-  printf 'command="zjt rpc serve",no-pty,no-agent-forwarding %s\n\n' "$pub"
-  printf 'The key can then call only "zjt rpc serve"; it cannot open a shell.\n'
+  printf 'command="%s",no-pty,no-agent-forwarding %s\n\n' "$remote_cmd" "$pub"
+  printf 'The key can then call only "%s"; it cannot open a shell.\n' "$remote_cmd"
 }
 
 cmd_list() {

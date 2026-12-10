@@ -112,6 +112,10 @@ out=$("$Z" peer allow srv --key "$tmp/testkey.pub")
 case "$out" in *'command="zjt rpc serve"'*) pass=$((pass+1)); printf 'ok   allow prints a restricted key line\n';; *) fail=$((fail+1)); printf 'FAIL allow output\n';; esac
 printf 'not-a-key\n' >"$tmp/badkey.pub"
 check_fail "allow rejects a non-key file" "$Z" peer allow srv --key "$tmp/badkey.pub"
+out=$(ZJT_NAME=zs "$Z" peer allow srv --key "$tmp/testkey.pub")
+case "$out" in *'command="zs rpc serve"'*) pass=$((pass+1)); printf 'ok   allow follows ZJT_NAME\n';; *) fail=$((fail+1)); printf 'FAIL allow name\n';; esac
+out=$(ZJT_NAME=zs ZJT_REMOTE_CMD='custom rpc serve' "$Z" peer allow srv --key "$tmp/testkey.pub")
+case "$out" in *'command="custom rpc serve"'*) pass=$((pass+1)); printf 'ok   allow follows ZJT_REMOTE_CMD\n';; *) fail=$((fail+1)); printf 'FAIL allow remote cmd\n';; esac
 check "peer remove srv" "$Z" peer remove srv
 check "peer remove" "$Z" peer remove server
 out=$("$Z" peer list --no-probe)
@@ -222,6 +226,14 @@ ZJT_BIN_DIR="$tmp/fakebin" "$root/scripts/install.sh" >/dev/null 2>&1; rc=$?
 [ "$rc" -ne 0 ] && { pass=$((pass+1)); printf 'ok   installer refuses a foreign zjt link\n'; } || { fail=$((fail+1)); printf 'FAIL installer overwrote foreign link\n'; }
 ZJT_BIN_DIR="$tmp/fakebin" "$root/scripts/install.sh" --force >/dev/null 2>&1; rc=$?
 [ "$rc" -eq 0 ] && { pass=$((pass+1)); printf 'ok   --force replaces it\n'; } || { fail=$((fail+1)); printf 'FAIL --force failed\n'; }
+
+XDG_CONFIG_HOME="$tmp/xc" XDG_STATE_HOME="$tmp/xs" XDG_DATA_HOME="$tmp/xd" \
+  ZJT_BIN_DIR="$tmp/altbin" "$root/scripts/install.sh" --name zs --profile zs >/dev/null 2>&1
+[ -x "$tmp/altbin/zs" ] && { pass=$((pass+1)); printf 'ok   alias installed\n'; } || { fail=$((fail+1)); printf 'FAIL alias not installed\n'; }
+out=$("$tmp/altbin/zs" --version)
+case "$out" in "zs "*) pass=$((pass+1)); printf 'ok   alias reports its own name\n';; *) fail=$((fail+1)); printf 'FAIL alias version: %s\n' "$out";; esac
+"$tmp/altbin/zs" init --name alias >/dev/null 2>&1
+[ -f "$tmp/xc/zs/node.conf" ] && { pass=$((pass+1)); printf 'ok   profile dirs isolated\n'; } || { fail=$((fail+1)); printf 'FAIL profile dirs\n'; }
 
 printf '\n== unknown command ==\n'
 check_fail "unknown subcommand fails" "$Z" nosuchcmd

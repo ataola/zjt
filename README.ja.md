@@ -71,6 +71,17 @@ zjt init --name "$(hostname)"
 zjt doctor
 ```
 
+**コマンド名とプロファイルのカスタマイズ**
+
+```bash
+./scripts/install.sh --name zs --profile zs   # コマンド名 zs、ディレクトリも分離
+zs init --name mybox
+```
+
+別名は banner、`--version`、エラー接頭辞、既定のセッション名を変えます。プロファイルは
+設定/状態/データを `~/.config/zs`、`~/.local/state/zs`、`~/.local/share/zs` に移します。
+ピア側も同じコマンド名にするか、`ZJT_REMOTE_CMD` を設定してください。
+
 別のチェックアウトを指す `zjt` は上書きしません。本当に置き換えるときだけ `--force` を付けてください。
 
 トラブルシュートの入口は `zjt doctor` だけです。bash のバージョン、不足ツール、ディレクトリ権限、ノード ID、同期リポジトリの状態、アダプタの実行ファイル、cgroup 対応を報告します。

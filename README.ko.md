@@ -71,6 +71,17 @@ zjt init --name "$(hostname)"
 zjt doctor
 ```
 
+**명령 이름과 프로필 사용자 지정**
+
+```bash
+./scripts/install.sh --name zs --profile zs   # 명령 이름 zs, 디렉터리 분리
+zs init --name mybox
+```
+
+별칭은 banner, `--version`, 오류 접두사, 기본 세션 이름을 바꿉니다. 프로필은
+설정/상태/데이터를 `~/.config/zs`, `~/.local/state/zs`, `~/.local/share/zs`로 옮깁니다.
+피어도 같은 명령 이름을 쓰거나 `ZJT_REMOTE_CMD`를 설정해야 합니다.
+
 다른 체크아웃을 가리키는 `zjt`는 덮어쓰지 않습니다. 정말 바꿀 때만 `--force`를 쓰세요.
 
 문제 해결의 유일한 진입점은 `zjt doctor`입니다. bash 버전, 빠진 도구, 디렉터리 권한, 노드 ID, 동기화 저장소 상태, 어댑터 실행 파일, cgroup 지원을 보고합니다.
