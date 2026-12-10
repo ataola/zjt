@@ -64,13 +64,13 @@ Goal: integrations without turning the core into a platform.
 
 Goal: let a newcomer see the substrate working without reading the CLI docs.
 
-- [ ] Optional `zjt serve` extension: read-only web view of agents, tasks, leases,
+- [x] Optional `zjt serve` extension: read-only web view of agents, tasks, leases,
       timeline and node health, built from the synced event repository.
-- [ ] `zjt serve --demo`: embedded sample events so the first screenshot needs no setup.
-- [ ] Localhost by default, token for remote access, SSH tunnel documented.
-- [ ] Release binaries for linux/amd64, linux/arm64, darwin/amd64 and darwin/arm64
+- [x] `zjt serve --demo`: embedded sample events so the first screenshot needs no setup.
+- [x] Localhost by default, token for remote access, SSH tunnel documented.
+- [x] Release binaries for linux/amd64, linux/arm64, darwin/amd64 and darwin/arm64
       attached to the release.
-- [ ] Read-only. No web-side task edits, no lease writes, no workflow editor.
+- [x] Read-only. No web-side task edits, no lease writes, no workflow editor.
 
 ## v1.0 — Freeze the contract
 
