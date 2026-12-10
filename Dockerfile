@@ -12,7 +12,7 @@ COPY extensions/serve/*.go ./
 COPY extensions/serve/static ./static
 RUN CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /out/zjt-serve .
 
-FROM alpine:3.20
+FROM alpine:3.25
 
 RUN apk add --no-cache \
       bash coreutils git openssh-client tmux screen jq python3 tzdata \
