@@ -1,0 +1,72 @@
+# Labels for the GitHub mirror. `labels.yml` workflow applies this file on push.
+# Keep names lowercase and slash-namespaced: type/* for the kind of change,
+# area/* for the part of the codebase, the rest are triage helpers.
+
+- name: type/bug
+  color: d73a4a
+  description: Something is broken and reproducible
+- name: type/feature
+  color: a2eeef
+  description: New behaviour or a new subcommand
+- name: type/docs
+  color: 0075ca
+  description: Documentation only
+- name: type/perf
+  color: 5319e7
+  description: Faster startup, lower memory, fewer forks
+- name: type/refactor
+  color: c5def5
+  description: No behaviour change
+- name: type/security
+  color: b60205
+  description: Hardening, unsafe defaults, vulnerability follow-up
+
+- name: area/layout
+  color: 1d76db
+  description: Session layout, mux selection, window config
+- name: area/adapters
+  color: 0e8a16
+  description: Adapters and the commands they launch
+- name: area/state
+  color: fbca04
+  description: Tasks, checkpoints, outbox, digest
+- name: area/lease
+  color: d93f0b
+  description: Advisory write leases
+- name: area/gate
+  color: f9d0c4
+  description: Capacity gate and heavy-command wrapper
+- name: area/rpc
+  color: 006b75
+  description: SSH rpc, peers, sync, event repository
+- name: area/serve
+  color: 0e8a16
+  description: The read-only web view (extensions/serve)
+- name: area/dist
+  color: bfd4f2
+  description: Entry point, shared lib, installer, container image
+- name: area/ci
+  color: ededed
+  description: Workflows, labels, bot config
+- name: area/docs
+  color: 0075ca
+  description: README, docs/, translations
+
+- name: good first issue
+  color: 7057ff
+  description: Small, self-contained, with a pointer to the code
+- name: help wanted
+  color: 008672
+  description: Maintainer is not picking this up soon
+- name: question
+  color: d876e3
+  description: Usage, adapters, cross-machine setup
+- name: needs-info
+  color: d4c5f9
+  description: Waiting for version, OS, or reproduction steps
+- name: duplicate
+  color: cfd3d7
+  description: Already tracked elsewhere
+- name: wontfix
+  color: ffffff
+  description: Deliberately out of scope (see docs/SCOPE.md)

@@ -57,8 +57,8 @@ jobs:
           set -e
           tag="${GITHUB_REF_NAME}"
           case "$tag" in
-            v*-*) extra="--prerelease" ;;
-            *)    extra="" ;;
+            v*-*) prerelease=(--prerelease) ;;
+            *)    prerelease=() ;;
           esac
-          gh release create "$tag" dist/* --title "$tag" --notes-file /tmp/notes.md $extra
+          gh release create "$tag" dist/* --title "$tag" --notes-file /tmp/notes.md "${prerelease[@]}"
           gh release view "$tag" --json url,tagName --jq '.tagName + " " + .url'
