@@ -22,11 +22,11 @@ jobs:
       matrix:
         language: [go, actions]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: setup go
         if: matrix.language == 'go'
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7
         with:
           # CodeQL's Go extractor has a floor above the module's `go 1.19`
           # directive; 1.22 builds the module and is supported by CodeQL.
