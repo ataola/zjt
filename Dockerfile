@@ -5,7 +5,7 @@
 # Web:    docker run --rm -p 8787:8787 zjt:latest serve --demo --bind 0.0.0.0
 
 # Build the optional web view first (static Go, no cgo).
-FROM golang:1.19-alpine AS serve
+FROM golang:1.25-alpine AS serve
 WORKDIR /src
 COPY extensions/serve/go.mod ./
 COPY extensions/serve/*.go ./
