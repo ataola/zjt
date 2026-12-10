@@ -6,14 +6,14 @@
 
 | 버전 | 지원 |
 |---|---|
-| 0.2.x | 지원 |
-| 0.1.x | 미지원 — 0.2.x로 업그레이드하세요 |
+| 0.9.x | 지원 |
+| 0.8.x 이하 | 미지원 — 0.9.x로 업그레이드하세요 |
 
 ## 취약점 보고
 
 **공개 issue를 만들지 마세요.**
 
-- 권장: GitHub 미러가 준비되면 Security 탭의 "Report a vulnerability"로 비공개 보고합니다.
+- 권장: Security 탭의 "Report a vulnerability"로 비공개 보고합니다.
 - 그 외: GitHub에서 메인테이너 [@ataola](https://github.com/ataola)에게 직접 연락해 비공개 경로를 문의하세요.
 
 다음을 포함해 주세요.

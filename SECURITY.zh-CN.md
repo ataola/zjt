@@ -6,14 +6,14 @@
 
 | 版本 | 支持 |
 |---|---|
-| 0.2.x | 是 |
-| 0.1.x | 否——请升级到 0.2.x |
+| 0.9.x | 是 |
+| 0.8.x 及更早 | 否——请升级到 0.9.x |
 
 ## 报告漏洞
 
 **不要开公开 issue。**
 
-- 首选：GitHub 镜像可用后，用 Security 页的「Report a vulnerability」私下报告。
+- 首选：用 Security 页的「Report a vulnerability」私下报告。
 - 否则：在 GitHub 上直接联系维护者 [@ataola](https://github.com/ataola)，索取私下渠道。
 
 请附上：

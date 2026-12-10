@@ -6,14 +6,14 @@
 
 | Version | Supported |
 |---|---|
-| 0.2.x | Yes |
-| 0.1.x | No — upgrade to 0.2.x |
+| 0.9.x | Yes |
+| 0.8.x and older | No — upgrade to 0.9.x |
 
 ## Reporting a vulnerability
 
 **Do not open a public issue.**
 
-- Preferred: use GitHub's private vulnerability reporting ("Report a vulnerability" on the Security tab) once the GitHub mirror is available.
+- Preferred: use GitHub's private vulnerability reporting ("Report a vulnerability" on the Security tab).
 - Otherwise: contact the maintainer, [@ataola](https://github.com/ataola), directly on GitHub and ask for a private channel.
 
 Please include:
