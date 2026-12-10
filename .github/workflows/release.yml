@@ -43,11 +43,15 @@ jobs:
           tag="${GITHUB_REF_NAME}"
           gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
             -f tag_name="$tag" --jq .body > /tmp/generated.md
-          {
-            printf '![demo](https://github.com/%s/raw/%s/docs/zjt-demo.gif)\n\n' \
-              "$GITHUB_REPOSITORY" "$tag"
-            cat /tmp/generated.md
-          } > /tmp/notes.md
+          cat > /tmp/notes.md <<EOF
+          ![demo](https://github.com/${GITHUB_REPOSITORY}/raw/${tag}/docs/zjt-demo.gif)
+
+          > **Windows:** \`zjt-serve-windows-amd64.exe\` is the read-only web view
+          > only. The CLI itself needs WSL2; native \`cmd\`/PowerShell is not
+          > supported. See [docs/PORTABILITY.md](https://github.com/${GITHUB_REPOSITORY}/blob/${tag}/docs/PORTABILITY.md).
+
+          EOF
+          cat /tmp/generated.md >> /tmp/notes.md
           head -20 /tmp/notes.md
 
       - name: create release and upload assets
