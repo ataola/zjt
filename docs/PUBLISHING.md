@@ -9,7 +9,17 @@ manual: publishing is a human decision, not an automated one.
 ## Decision log
 
 - 2026-12-09: repository confirmed as `ataola/zjt`; metadata (description and
-  topics) approved; **publish date is still TBD**. No public push has happened.
+  topics) approved; publish date was still TBD.
+- 2026-12-10: **published**. The 2020 Node scaffold that used to occupy
+  `ataola/zjt` was renamed to `ataola/zjt-node-legacy` (its npm package
+  `@ataola/zjt` 1.0.3 keeps working through the rename redirect). A fresh repo
+  was created, `main` (`ef47c3c`) and all 12 tags were pushed from the Mac, and
+  the repository was switched to public after review. `ci` is green on `main`.
+  Remaining manual settings: description, topics, branch protection, private
+  vulnerability reporting.
+- 2026-12-10: GitHub release automation added (`.github/workflows/release.yml`).
+  Note that pushing more than three tags at once produces **no** `push` events
+  for tags on GitHub, so tag-triggered workflows must be tested one tag at a time.
 
 ## 1. Ready on this side
 
@@ -27,6 +37,7 @@ manual: publishing is a human decision, not an automated one.
 ## 2. One-time setup on GitHub
 
 - [ ] Create `ataola/zjt`, **public**, default branch `main`, no auto-init.
+      (Done 2026-12-10: created private, pushed, then flipped to public.)
 - [ ] Description: `zjt — the Swiss Army knife for AI-era workflows`.
 - [ ] Topics: `ai`, `agents`, `cli`, `tmux`, `bash`, `orchestration`,
       `multi-agent`, `self-hosted`.
@@ -55,7 +66,11 @@ git ls-remote github refs/heads/main   # read back the SHA
 - [ ] README renders: logo, badges, language links, command table.
 - [ ] Issue templates and the PR template show up on "New issue" / "New PR".
 - [ ] `CI` is green on GitHub Actions (Ubuntu).
-- [ ] Tags and the release page are visible.
+- [ ] Tags and the release page are visible. Releases are created by
+      `.github/workflows/release.yml` on every `v*` tag: it builds the five
+      `zjt-serve` binaries and attaches them. Push tags **one at a time** —
+      GitHub does not emit tag `push` events when more than three land in one
+      push.
 - [ ] Fresh machine check:
 
 ```bash
