@@ -60,6 +60,18 @@ Goal: integrations without turning the core into a platform.
 - [x] Research: how zjt should relate to MCP and A2A — see `docs/INTEROP.md`
       (read-only MCP server as an extension is the only candidate; no A2A in core).
 
+## v0.9 — Make it visible
+
+Goal: let a newcomer see the substrate working without reading the CLI docs.
+
+- [ ] Optional `zjt serve` extension: read-only web view of agents, tasks, leases,
+      timeline and node health, built from the synced event repository.
+- [ ] `zjt serve --demo`: embedded sample events so the first screenshot needs no setup.
+- [ ] Localhost by default, token for remote access, SSH tunnel documented.
+- [ ] Release binaries for linux/amd64, linux/arm64, darwin/amd64 and darwin/arm64
+      attached to the release.
+- [ ] Read-only. No web-side task edits, no lease writes, no workflow editor.
+
 ## v1.0 — Freeze the contract
 
 - Event columns, RPC `proto`, config keys and directory layout are already public
