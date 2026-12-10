@@ -5,6 +5,16 @@ CLIs do. "Connecting an AI" means making that CLI callable in one shot, and
 "orchestration" means a script or an agent issuing zjt commands while zjt keeps
 the state.
 
+## Try it
+
+```bash
+bash scripts/orchestrate-demo.sh            # fake adapters, no model keys
+bash scripts/orchestrate-demo.sh --keep     # keep the sandbox and event files
+```
+
+The demo runs a lead, two successful workers and one failing worker, then shows
+the task list, registry, leases and the optional dashboard.
+
 ## 1. Connect one AI
 
 Install the CLI and log it in first. zjt never handles API keys.

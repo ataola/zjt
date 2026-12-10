@@ -106,7 +106,7 @@ zjt_registry() {
   d=$(zjt_events_dir)
   [ -d "$d" ] || return 0
   find "$d" -type f -name '*.tsv' | sort | while read -r f; do cat "$f"; done | awk -F'\t' '
-    { a[$3]=$2; ts[$3]=$1; task[$3]=$5; note[$3]=$7 }
+    $2 ~ /^(start|done|block|note)$/ { a[$3]=$2; ts[$3]=$1; task[$3]=$5; note[$3]=$7 }
     END { for (k in a) printf "%s\t%s\t%s\t%s\t%s\n", k, a[k], ts[k], task[k], note[k] }' | sort
 }
 

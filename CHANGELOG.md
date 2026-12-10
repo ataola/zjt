@@ -20,6 +20,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `scripts/orchestrate-demo.sh`: a runnable orchestration demo with fake adapters (lease, dispatch, wait, failure, checkpoint, dashboard).
+- `zjt agent status` now ignores task events when folding agent state.
 - Custom command name and profile: `scripts/install.sh --name NAME [--profile NAME]`; `ZJT_NAME` drives the banner, version, error prefix and default session; `ZJT_REMOTE_CMD` controls the peer command.
 - Installer guard: `scripts/install.sh` refuses to replace a `zjt` that points to another checkout unless `--force` is passed.
 - `tests/contract.sh`: 46 assertions for the public contracts (event columns, task/lease fields, checkpoint format, RPC replies, exit codes, JSON shapes).

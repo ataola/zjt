@@ -235,6 +235,13 @@ case "$out" in "zs "*) pass=$((pass+1)); printf 'ok   alias reports its own name
 "$tmp/altbin/zs" init --name alias >/dev/null 2>&1
 [ -f "$tmp/xc/zs/node.conf" ] && { pass=$((pass+1)); printf 'ok   profile dirs isolated\n'; } || { fail=$((fail+1)); printf 'FAIL profile dirs\n'; }
 
+printf '\n== orchestration demo ==\n'
+out=$(bash "$root/scripts/orchestrate-demo.sh" 2>&1); rc=$?
+[ "$rc" -eq 0 ] && { pass=$((pass+1)); printf 'ok   orchestration demo exits 0\n'; } || { fail=$((fail+1)); printf 'FAIL orchestration demo rc=%s\n' "$rc"; }
+case "$out" in *"wait: done"*) pass=$((pass+1)); printf 'ok   demo waited on a task\n';; *) fail=$((fail+1)); printf 'FAIL demo wait\n';; esac
+case "$out" in *"exit 3"*) pass=$((pass+1)); printf 'ok   demo showed lease denial\n';; *) fail=$((fail+1)); printf 'FAIL demo lease denial\n';; esac
+case "$out" in *"wait: exit 1"*) pass=$((pass+1)); printf 'ok   demo handled a failure\n';; *) fail=$((fail+1)); printf 'FAIL demo failure\n';; esac
+
 printf '\n== unknown command ==\n'
 check_fail "unknown subcommand fails" "$Z" nosuchcmd
 
