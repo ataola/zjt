@@ -4,6 +4,21 @@
 
 [English](../PORTABILITY.md) | **简体中文** | [日本語](../ja/PORTABILITY.md) | [한국어](../ko/PORTABILITY.md)
 
+## 平台支持
+
+| 平台 | CLI 核心 | `zjt serve` | 状态 |
+|---|---|---|---|
+| Linux x86_64 | 支持 | 支持 | 主力；有 CI |
+| Linux arm64 | 支持 | 支持 | 核心未在 ARM 实测 |
+| NAS（Linux） | 支持 | 支持 | 有文档；常缺 tmux |
+| macOS Intel / Apple Silicon | 支持 | 支持 | 按 bash 3.2 写；**暂无 CI** |
+| Windows WSL2 | 支持 | 支持 | 推荐路径 |
+| Windows 原生 | 不支持 | 仅二进制 | 用 WSL |
+| FreeBSD / Termux 等 | 未知 | 自行编译 | 社区支持 |
+| 容器（Linux） | 支持 | 支持 | 已实测 |
+
+Windows 用 WSL2；原生 cmd/PowerShell 不支持。`zjt serve` 二进制可在 Windows 上读同步后的仓。
+
 ## 硬性要求
 
 | 项 | 要求 | 缺了会怎样 |

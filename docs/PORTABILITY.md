@@ -4,6 +4,22 @@
 
 **English** | [简体中文](zh-CN/PORTABILITY.md) | [日本語](ja/PORTABILITY.md) | [한국어](ko/PORTABILITY.md)
 
+## Platform support
+
+| Platform | CLI core | `zjt serve` | Status |
+|---|---|---|---|
+| Linux x86_64 | yes | yes | primary; CI |
+| Linux arm64 | yes | yes | core not tested on ARM yet |
+| NAS (Linux) | yes | yes | documented; tmux often missing |
+| macOS Intel / Apple Silicon | yes | yes | written for bash 3.2; **no CI yet** |
+| Windows WSL2 | yes | yes | supported path |
+| Windows native | no | binary only | use WSL |
+| FreeBSD / Termux / other | unknown | build yourself | community |
+| Containers (Linux) | yes | yes | tested |
+
+Windows: use WSL2. Native `cmd`/PowerShell is not supported; the `zjt serve`
+binary can still run on Windows against a synced repository.
+
 ## Hard requirements
 
 | Item | Requirement | If missing |

@@ -9,7 +9,7 @@
 <p align="center">
   <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue">
   <img alt="bash 3.2+" src="https://img.shields.io/badge/bash-3.2%2B-4EAA25">
-  <img alt="platforms: Linux, macOS, NAS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20NAS-lightgrey">
+  <img alt="platforms: Linux, macOS, WSL" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20WSL-lightgrey">
   <img alt="docs: EN, ZH, JA, KO" src="https://img.shields.io/badge/docs-EN%20%7C%20ZH%20%7C%20JA%20%7C%20KO-orange">
 </p>
 
@@ -87,6 +87,8 @@ name. A profile moves config/state/data to `~/.config/zs`, `~/.local/state/zs` a
 `~/.local/share/zs`. Peers must use the same command name, or set `ZJT_REMOTE_CMD`.
 
 The installer refuses to replace an existing `zjt` that points to another checkout; use `--force` only when you mean it.
+
+Windows: use WSL2; native Windows is not supported. The `zjt serve` binary can still read a synced repository.
 
 `zjt doctor` is the only supported entry point for troubleshooting: it reports the bash version, missing tools, directory permissions, node identity, sync repo state, adapter binaries and cgroup support.
 

@@ -4,6 +4,22 @@
 
 [English](../PORTABILITY.md) | [简体中文](../zh-CN/PORTABILITY.md) | **日本語** | [한국어](../ko/PORTABILITY.md)
 
+## プラットフォーム対応
+
+| プラットフォーム | CLI 本体 | `zjt serve` | 状態 |
+|---|---|---|---|
+| Linux x86_64 | 対応 | 対応 | 主力・CI あり |
+| Linux arm64 | 対応 | 対応 | 本体は ARM 未検証 |
+| NAS（Linux） | 対応 | 対応 | ドキュメントあり。tmux はしばしば無し |
+| macOS Intel / Apple Silicon | 対応 | 対応 | bash 3.2 向けに実装。**CI は未整備** |
+| Windows WSL2 | 対応 | 対応 | 推奨経路 |
+| Windows ネイティブ | 非対応 | バイナリのみ | WSL を使ってください |
+| FreeBSD / Termux など | 不明 | 自行ビルド | コミュニティ |
+| コンテナ（Linux） | 対応 | 対応 | 検証済み |
+
+Windows は WSL2 を使ってください。ネイティブの `cmd`/PowerShell は非対応です。
+`zjt serve` のバイナリは Windows 上でも同期済みリポジトリを読めます。
+
 ## 必須要件
 
 | 項目 | 要件 | 無い場合 |

@@ -4,6 +4,22 @@
 
 [English](../PORTABILITY.md) | [简体中文](../zh-CN/PORTABILITY.md) | [日本語](../ja/PORTABILITY.md) | **한국어**
 
+## 플랫폼 지원
+
+| 플랫폼 | CLI 본체 | `zjt serve` | 상태 |
+|---|---|---|---|
+| Linux x86_64 | 지원 | 지원 | 주력, CI 있음 |
+| Linux arm64 | 지원 | 지원 | 본체는 ARM 미검증 |
+| NAS(Linux) | 지원 | 지원 | 문서 있음, tmux 없는 경우 많음 |
+| macOS Intel / Apple Silicon | 지원 | 지원 | bash 3.2 기준 구현, **CI 없음** |
+| Windows WSL2 | 지원 | 지원 | 권장 경로 |
+| Windows 네이티브 | 미지원 | 바이너리만 | WSL 사용 |
+| FreeBSD / Termux 등 | 미확인 | 직접 빌드 | 커뮤니티 |
+| 컨테이너(Linux) | 지원 | 지원 | 검증됨 |
+
+Windows는 WSL2를 사용하세요. 네이티브 `cmd`/PowerShell은 지원하지 않습니다.
+`zjt serve` 바이너리는 Windows에서도 동기화된 저장소를 읽을 수 있습니다.
+
 ## 필수 요건
 
 | 항목 | 요건 | 없을 때 |

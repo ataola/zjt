@@ -9,7 +9,7 @@
 <p align="center">
   <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue">
   <img alt="bash 3.2+" src="https://img.shields.io/badge/bash-3.2%2B-4EAA25">
-  <img alt="platforms: Linux, macOS, NAS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20NAS-lightgrey">
+  <img alt="platforms: Linux, macOS, WSL" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20WSL-lightgrey">
   <img alt="docs: EN, ZH, JA, KO" src="https://img.shields.io/badge/docs-EN%20%7C%20ZH%20%7C%20JA%20%7C%20KO-orange">
 </p>
 
@@ -87,6 +87,8 @@ zs init --name mybox
 피어도 같은 명령 이름을 쓰거나 `ZJT_REMOTE_CMD`를 설정해야 합니다.
 
 다른 체크아웃을 가리키는 `zjt`는 덮어쓰지 않습니다. 정말 바꿀 때만 `--force`를 쓰세요.
+
+Windows는 WSL2를 사용하세요. 네이티브 Windows는 지원하지 않습니다. `zjt serve` 바이너리는 Windows에서도 동기화된 저장소를 읽을 수 있습니다.
 
 문제 해결의 유일한 진입점은 `zjt doctor`입니다. bash 버전, 빠진 도구, 디렉터리 권한, 노드 ID, 동기화 저장소 상태, 어댑터 실행 파일, cgroup 지원을 보고합니다.
 

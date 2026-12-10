@@ -9,7 +9,7 @@
 <p align="center">
   <img alt="license: MIT" src="https://img.shields.io/badge/license-MIT-blue">
   <img alt="bash 3.2+" src="https://img.shields.io/badge/bash-3.2%2B-4EAA25">
-  <img alt="platforms: Linux, macOS, NAS" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20NAS-lightgrey">
+  <img alt="platforms: Linux, macOS, WSL" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20WSL-lightgrey">
   <img alt="docs: EN, ZH, JA, KO" src="https://img.shields.io/badge/docs-EN%20%7C%20ZH%20%7C%20JA%20%7C%20KO-orange">
 </p>
 
@@ -86,6 +86,8 @@ zs init --name mybox
 `~/.config/zs`、`~/.local/state/zs`、`~/.local/share/zs`。对端要用同名命令，或设置 `ZJT_REMOTE_CMD`。
 
 安装脚本不会覆盖指向其他目录的 `zjt`；确需替换才加 `--force`。
+
+Windows 用 WSL2；原生 Windows 不支持。`zjt serve` 二进制仍可在 Windows 上读同步后的仓。
 
 排障只认 `zjt doctor`：它会报告 bash 版本、缺失工具、目录权限、节点身份、同步仓状态、适配器可执行文件与 cgroup 支持。
 

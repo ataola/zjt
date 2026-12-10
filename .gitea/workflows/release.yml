@@ -37,6 +37,8 @@ jobs:
             GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 \
               go build -trimpath -ldflags "-s -w" -o "../../dist/zjt-serve-$os-$arch" .
           done
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
+            go build -trimpath -ldflags "-s -w" -o "../../dist/zjt-serve-windows-amd64.exe" .
           ls -l ../../dist
 
       # REGISTRY_TOKEN is a token with write:package. REGISTRY_USER is the account it belongs to.

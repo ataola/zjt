@@ -28,13 +28,14 @@ development but slower to start.
 
 ## Release binaries
 
-Each `v*` release attaches four binaries:
+Each `v*` release attaches five binaries:
 
 ```
 zjt-serve-linux-amd64
 zjt-serve-linux-arm64
 zjt-serve-darwin-amd64
 zjt-serve-darwin-arm64
+zjt-serve-windows-amd64.exe
 ```
 
 Download one, `chmod +x`, and run it next to the extension wrapper (or replace
