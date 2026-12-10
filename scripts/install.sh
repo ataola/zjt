@@ -4,13 +4,33 @@
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+force=0
+[ "${1:-}" = "--force" ] && force=1
 bindir="${ZJT_BIN_DIR:-$HOME/.local/bin}"
 cfgdir="${ZJT_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/zjt}"
 
 mkdir -p "$bindir" "$cfgdir/adapters"
 
 link() {
-  local src="$1" dst="$2"
+  local src="$1" dst="$2" target
+  if [ -L "$dst" ]; then
+    target=$(readlink -f "$dst" 2>/dev/null || readlink "$dst")
+    case "$target" in
+      "$root"/*) ;;
+      *)
+        if [ "$force" -ne 1 ]; then
+          printf 'refusing to replace %s -> %s: not this checkout.\n' "$dst" "$target" >&2
+          printf 'This machine already runs another zjt. Re-run with --force only if you mean it.\n' >&2
+          exit 1
+        fi
+        ;;
+    esac
+  elif [ -e "$dst" ]; then
+    if [ "$force" -ne 1 ]; then
+      printf 'refusing to replace existing file %s; use --force\n' "$dst" >&2
+      exit 1
+    fi
+  fi
   if [ -e "$dst" ] && [ ! -L "$dst" ]; then
     mv "$dst" "$dst.bak-$(date +%Y%m%d-%H%M%S)"
     printf 'backed up existing %s\n' "$dst"

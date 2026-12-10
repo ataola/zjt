@@ -215,6 +215,14 @@ ZJT_EXTRA_PATH="$root/extensions/dashboard" "$Z" dashboard --out "$tmp/dash.html
 [ -s "$tmp/dash.html" ] && { pass=$((pass+1)); printf 'ok   dashboard wrote html\n'; } || { fail=$((fail+1)); printf 'FAIL dashboard output\n'; }
 grep -q "a1" "$tmp/dash.html" 2>/dev/null && { pass=$((pass+1)); printf 'ok   dashboard shows agents\n'; } || { fail=$((fail+1)); printf 'FAIL dashboard missing agents\n'; }
 
+printf '\n== installer guard ==\n'
+mkdir -p "$tmp/fakebin"
+ln -sf /bin/true "$tmp/fakebin/zjt"
+ZJT_BIN_DIR="$tmp/fakebin" "$root/scripts/install.sh" >/dev/null 2>&1; rc=$?
+[ "$rc" -ne 0 ] && { pass=$((pass+1)); printf 'ok   installer refuses a foreign zjt link\n'; } || { fail=$((fail+1)); printf 'FAIL installer overwrote foreign link\n'; }
+ZJT_BIN_DIR="$tmp/fakebin" "$root/scripts/install.sh" --force >/dev/null 2>&1; rc=$?
+[ "$rc" -eq 0 ] && { pass=$((pass+1)); printf 'ok   --force replaces it\n'; } || { fail=$((fail+1)); printf 'FAIL --force failed\n'; }
+
 printf '\n== unknown command ==\n'
 check_fail "unknown subcommand fails" "$Z" nosuchcmd
 

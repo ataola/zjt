@@ -71,6 +71,8 @@ zjt init --name "$(hostname)"
 zjt doctor
 ```
 
+The installer refuses to replace an existing `zjt` that points to another checkout; use `--force` only when you mean it.
+
 `zjt doctor` is the only supported entry point for troubleshooting: it reports the bash version, missing tools, directory permissions, node identity, sync repo state, adapter binaries and cgroup support.
 
 ## Quick start

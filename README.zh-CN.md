@@ -71,6 +71,8 @@ zjt init --name "$(hostname)"
 zjt doctor
 ```
 
+安装脚本不会覆盖指向其他目录的 `zjt`；确需替换才加 `--force`。
+
 排障只认 `zjt doctor`：它会报告 bash 版本、缺失工具、目录权限、节点身份、同步仓状态、适配器可执行文件与 cgroup 支持。
 
 ## 快速上手

@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Installer guard: `scripts/install.sh` refuses to replace a `zjt` that points to another checkout unless `--force` is passed.
 - `tests/contract.sh`: 46 assertions for the public contracts (event columns, task/lease fields, checkpoint format, RPC replies, exit codes, JSON shapes).
 - Release workflow: on a `v*` tag it builds the container image, checks that `zjt --version` matches the tag, and pushes it to the Gitea package registry (with `latest` only for non-prerelease tags).
 - `extensions/dashboard/zjt-dashboard`: optional read-only HTML snapshot of events, tasks and leases (no server, no writes).
