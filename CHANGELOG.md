@@ -11,10 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - GitHub project setup: issue forms (`bug` / `feature` / `question`) with
   required environment fields, `labels.yml` plus a label-sync workflow,
-  `labeler.yml` mapping paths to `area/*` labels, Dependabot for actions /
-  gomod / docker, CodeQL for Go and Actions, a `lint` workflow (shellcheck at
-  warning level and actionlint), `AGENTS.md`, `.github/copilot-instructions.md`
-  and `docs/social-preview.png` (regenerate with `scripts/social-preview.py`).
+  Dependabot for actions / gomod / docker, CodeQL for Go and Actions, a `lint`
+  workflow (shellcheck at warning level and actionlint), `AGENTS.md`,
+  `.github/copilot-instructions.md` and `docs/social-preview.png` (regenerate
+  with `scripts/social-preview.py`).
 
 ### Changed
 
@@ -22,6 +22,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `shellcheck -S warning` is clean across the tree.
 - `ci` declares a read-only `contents` permission and cancels superseded runs on
   the same ref.
+
+### Notes
+
+- No automatic PR labeler. `pull_request_target` is blocked by default in public
+  repositories since 2026-12-02, and `pull_request` gives Dependabot and fork
+  PRs a read-only token, so the labeler would fail exactly where it is needed.
 
 ## [0.9.3] - 2026-12-10
 

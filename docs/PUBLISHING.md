@@ -67,9 +67,18 @@ These are web-UI toggles: they cannot be set with a read-only token.
 | Security | Private vulnerability reporting | on (`SECURITY.md` is the policy) |
 
 Files that carry the rest (versioned, no UI needed): `.github/labels.yml`
-(applied by the `labels` workflow), `.github/labeler.yml` (path → `area/*`),
-`.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/*.yml` (issue forms),
-`AGENTS.md` and `.github/copilot-instructions.md` for coding agents.
+(applied by the `labels` workflow), `.github/dependabot.yml`,
+`.github/ISSUE_TEMPLATE/*.yml` (issue forms), `AGENTS.md` and
+`.github/copilot-instructions.md` for coding agents.
+
+Not done on purpose:
+
+- No automatic PR labeler. `pull_request_target` is blocked by default in public
+  repositories since 2026-12-02, and `pull_request` hands Dependabot and fork
+  PRs a read-only token, so a labeler would fail exactly where it is needed.
+  Dependabot still labels its own PRs from `.github/dependabot.yml`.
+- No Projects board: the Gitea issues are the only backlog (decision 2026-12-09).
+- No Wiki: `docs/` is the source, and Gitea keeps the internal wiki.
 
 ## 3. First push (from the Mac, after review)
 

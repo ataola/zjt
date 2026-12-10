@@ -67,6 +67,9 @@
 - name: duplicate
   color: cfd3d7
   description: Already tracked elsewhere
+- name: dependencies
+  color: 0366d6
+  description: Dependency and action version bumps (Dependabot)
 - name: wontfix
   color: ffffff
   description: Deliberately out of scope (see docs/SCOPE.md)
