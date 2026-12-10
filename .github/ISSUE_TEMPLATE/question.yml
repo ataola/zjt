@@ -1,0 +1,49 @@
+name: Question
+description: Usage, adapters, or cross-machine setup
+title: "[q] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Usage questions are fine here. If the answer turns out to be generally
+        useful, it will end up in `docs/` or the FAQ.
+
+  - type: textarea
+    id: goal
+    attributes:
+      label: What you are trying to do
+      description: The end goal, not only the failing command.
+    validations:
+      required: true
+
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Commands and their output. Remove credentials and private paths.
+      render: shell
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: zjt version
+      description: Output of `zjt --version`.
+      placeholder: zjt 0.9.3
+    validations:
+      required: true
+
+  - type: dropdown
+    id: setup
+    attributes:
+      label: Setup
+      options:
+        - Single machine, one AI CLI
+        - Single machine, several AI CLIs
+        - Two machines synced over ssh
+        - WSL2 or container
+        - Other
+    validations:
+      required: true

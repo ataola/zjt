@@ -1,0 +1,102 @@
+name: Bug report
+description: Something is broken and reproducible
+title: "[bug] "
+labels: ["type/bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before you file: run `zjt doctor` and `zjt --version`, and check that the
+        problem is in zjt rather than in the AI CLI it launched.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens
+      description: One or two sentences; the command and the wrong output.
+      placeholder: |
+        `zjt lease take repo:demo` succeeds twice on the same scope.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Numbered, from a clean shell. Include the config if it matters.
+      placeholder: |
+        1. zjt init --name demo
+        2. zjt lease take repo:demo --why "a"
+        3. zjt lease take repo:demo --why "b"
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+      description: What you expected instead, and why.
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: zjt version
+      description: Output of `zjt --version`.
+      placeholder: zjt 0.9.3
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Linux (distribution)
+        - macOS
+        - WSL2
+        - NAS (fnOS / Synology / other)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: bash
+    attributes:
+      label: bash version
+      description: Output of `bash --version | head -1`.
+      placeholder: GNU bash, version 3.2.57(1)-release
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mux
+    attributes:
+      label: Multiplexer
+      description: From `zjt doctor`, the `mux:` line.
+      options:
+        - tmux
+        - screen
+        - headless
+    validations:
+      required: true
+
+  - type: textarea
+    id: doctor
+    attributes:
+      label: zjt doctor
+      description: Paste the whole output. It never contains credentials.
+      render: shell
+
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmations
+      options:
+        - label: I searched existing issues first.
+          required: true
+        - label: I removed credentials, internal hostnames and private paths from the output above.
+          required: true
+        - label: This is not a security issue (those go through SECURITY.md).
+          required: true

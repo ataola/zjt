@@ -46,6 +46,31 @@ manual: publishing is a human decision, not an automated one.
 - [ ] Actions: allow the workflows in `.github/workflows/`.
 - [ ] Optional: enable Discussions, or keep questions in issues.
 
+## 2b. Settings applied by hand (2026-12-10)
+
+These are web-UI toggles: they cannot be set with a read-only token.
+
+| Where | Setting | Value |
+| --- | --- | --- |
+| About | Description | `One entry point for many AI CLIs: shared tmux/screen layout, cross-machine state, advisory write leases. Thin bash core, zero dependencies.` |
+| About | Topics | `ai-agents, multi-agent, agent-orchestration, ai-cli, cli, tmux, bash, developer-tools, self-hosted, workflow-automation` |
+| Settings → General | Social preview | upload `docs/social-preview.png` (regenerate with `scripts/social-preview.py`) |
+| Settings → General | Merge button | allow **squash** only, tick *Automatically delete head branches* |
+| Settings → Rules → main | Protection | no force push, no deletion, require `ci` before merging |
+| Settings → Rules → tags | Protection | pattern `v*`, block deletion and force push |
+| Settings → Features | Wiki | off (docs live in `docs/`) |
+| Settings → Features | Discussions | on (Q&A + show and tell) |
+| Settings → Features | Projects | off (the Gitea board is the only backlog) |
+| Security | Dependabot alerts + security updates | on |
+| Security | CodeQL | **advanced** setup only — the workflow is `.github/workflows/codeql.yml`; do not also enable default setup |
+| Security | Secret scanning + push protection | on |
+| Security | Private vulnerability reporting | on (`SECURITY.md` is the policy) |
+
+Files that carry the rest (versioned, no UI needed): `.github/labels.yml`
+(applied by the `labels` workflow), `.github/labeler.yml` (path → `area/*`),
+`.github/dependabot.yml`, `.github/ISSUE_TEMPLATE/*.yml` (issue forms),
+`AGENTS.md` and `.github/copilot-instructions.md` for coding agents.
+
 ## 3. First push (from the Mac, after review)
 
 ```bash

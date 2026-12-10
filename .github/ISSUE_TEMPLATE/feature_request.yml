@@ -1,0 +1,59 @@
+name: Feature request
+description: A new subcommand, adapter, or behaviour
+title: "[feature] "
+labels: ["type/feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        zjt is deliberately thin. Read `docs/SCOPE.md` first: if the feature only
+        makes sense on one machine, it probably belongs in an extension, not the
+        core.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What are you doing today, and where does it break down?
+      placeholder: |
+        Two agents edit the same file because the lease expires while the task is
+        still running.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you want
+      description: The smallest change that would help. A sketch of the command is ideal.
+      placeholder: |
+        `zjt lease beat <scope>` to renew without releasing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives you tried
+      description: Workarounds, other tools, and why they were not enough.
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope check (docs/SCOPE.md)
+      options:
+        - label: This is a step between tools or machines, not a feature of one specific AI CLI.
+          required: true
+        - label: This is still useful on a different machine.
+          required: true
+        - label: This does not add a runtime dependency (bash 3.2 + coreutils is the ceiling).
+          required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: zjt version
+      description: Output of `zjt --version`.
+      placeholder: zjt 0.9.3
+    validations:
+      required: true

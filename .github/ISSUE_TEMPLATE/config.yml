@@ -1,4 +1,4 @@
-blank_issues_enabled: true
+blank_issues_enabled: false
 contact_links:
   - name: Report a security vulnerability
     about: Do not open a public issue. Read SECURITY.md and report privately.
@@ -6,3 +6,6 @@ contact_links:
   - name: Documentation
     about: Architecture, contracts, portability, scope.
     url: https://github.com/ataola/zjt#documentation
+  - name: Usage questions
+    about: Ask in Discussions if you are not sure it is a bug.
+    url: https://github.com/ataola/zjt/discussions
