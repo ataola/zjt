@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-10
+
+### Added
+
+- Container image now includes `zjt serve` via a multi-stage Go build; `ZJT_EXTRA_PATH` points at the extension inside the image.
+- Release notes embed the 13-second demo GIF at the top.
+
 ### Documentation
 
 - `docs/zjt-demo.gif`: 13-second demo (terminal dispatch + the read-only web view); `orchestrate-demo.gif` and `serve-demo.gif` used by the guides.
@@ -133,7 +140,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `wt`: worktree isolation.
 - `tests/run.sh`: full flow in a temporary HOME, never touching real configuration.
 
-[Unreleased]: https://github.com/ataola/zjt/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/ataola/zjt/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/ataola/zjt/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/ataola/zjt/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/ataola/zjt/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/ataola/zjt/compare/v0.6.0...v0.7.0

@@ -40,6 +40,15 @@ zjt-serve-darwin-arm64
 Download one, `chmod +x`, and run it next to the extension wrapper (or replace
 `zjt-serve-bin` in `extensions/serve/`). No Go needed on the target machine.
 
+The released container image already contains the binary:
+
+```bash
+docker run --rm -p 8787:8787 zjt:latest serve --demo --bind 0.0.0.0
+```
+
+`--bind 0.0.0.0` is needed for Docker port publishing; add `--token` if the host
+is reachable by others.
+
 ## Flags
 
 | Flag | Default | Meaning |

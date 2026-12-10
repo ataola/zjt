@@ -1,4 +1,6 @@
 .git
 *.tar.gz
 dist/
-node_modules/
+node_modules/extensions/serve/zjt-serve-bin
+extensions/serve/ui-check-*
+docs/*.gif
