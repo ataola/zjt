@@ -134,7 +134,7 @@ run_local() {
   fi
   rc=$?
   if [ "$rc" -eq 0 ]; then
-    kv_set "$f" state done
+    kv_set "$f" state "done"
     kv_set "$f" finished "$(now_iso)"
     zjt_event task.done "$(zjt_node_name)" "" "$id" "$scope" "ok"
     printf 'ok: %s done (output: %s)\n' "$id" "$log"
@@ -221,7 +221,7 @@ cmd_done() {
   [ "${1:-}" = "--result" ] && result="${2:-}"
   f=$(task_file "$id")
   [ -f "$f" ] || { printf 'zjt task: no such task: %s\n' "$id" >&2; exit 1; }
-  kv_set "$f" state done
+  kv_set "$f" state "done"
   kv_set "$f" finished "$(now_iso)"
   [ -n "$result" ] && kv_set "$f" result "$result"
   zjt_event task.done "$(zjt_node_name)" "" "$id" "" "$result"

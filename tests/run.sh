@@ -84,7 +84,7 @@ case "$cid" in C-*) pass=$((pass+1)); printf 'ok   checkpoint created %s\n' "$ci
 "$Z" ckpt show "$cid" | grep -q "Next steps" && { pass=$((pass+1)); printf 'ok   has a Next steps section\n'; } || { fail=$((fail+1)); printf 'FAIL content mismatch\n'; }
 check "ckpt lint" "$Z" ckpt lint
 "$Z" ckpt list | grep -q "$cid" && { pass=$((pass+1)); printf 'ok   listed\n'; } || { fail=$((fail+1)); printf 'FAIL not listed\n'; }
-check "ckpt done" "$Z" ckpt done "$cid"
+check "ckpt done" "$Z" ckpt "done" "$cid"
 "$Z" ckpt show "$cid" | grep -q "Status: done" && { pass=$((pass+1)); printf 'ok   status updated\n'; } || { fail=$((fail+1)); printf 'FAIL status not updated\n'; }
 
 printf '\n== outbox ==\n'

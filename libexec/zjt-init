@@ -72,7 +72,8 @@ EOF
 
 cmd_export() {
   zjt_require_node
-  local out="./zjt-node-$(zjt_node_name).tar.gz"
+  local out
+  out="./zjt-node-$(zjt_node_name).tar.gz"
   if [ "${1:-}" = "-o" ]; then out="${2:-$out}"; fi
   # Resolve relative paths first, otherwise the tarball lands inside the config dir.
   case "$out" in

@@ -107,7 +107,7 @@ cid=$("$Z" ckpt new "auth change demo" | head -1)
 printf '%s$ zjt ckpt new "auth change demo"%s\n  %s\n' "$d" "$o" "$cid"
 
 printf '%s$ zjt agent done "demo finished" --id lead%s\n' "$d" "$o"
-"$Z" agent done "demo finished" --id lead >/dev/null
+"$Z" agent "done" "demo finished" --id lead >/dev/null
 
 step "6/7 where things stand"
 "$Z" task list

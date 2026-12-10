@@ -51,7 +51,7 @@ case "${1:-status}" in
     ;;
   done)
     shift; parse_flags "$@"
-    zjt_event done "$ID" "$PARENT" "" "$SCOPE" "$TEXT"
+    zjt_event "done" "$ID" "$PARENT" "" "$SCOPE" "$TEXT"
     printf 'done  [%s] %s\n' "$ID" "$TEXT"
     ;;
   block)

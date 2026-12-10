@@ -80,7 +80,7 @@ cf="$ZJT_DATA_DIR/sync/checkpoints/$cid.md"
 grep -q '^Status: in progress' "$cf" && ok "checkpoint status field" || bad "checkpoint status"
 grep -q '^## Next steps' "$cf" && ok "checkpoint sections" || bad "checkpoint sections"
 assert "checkpoint lint passes" "$Z" ckpt lint "$cid"
-"$Z" ckpt done "$cid" >/dev/null
+"$Z" ckpt "done" "$cid" >/dev/null
 grep -q '^Status: done' "$cf" && ok "checkpoint done status" || bad "checkpoint done status"
 
 printf '\n== rpc protocol ==\n'
