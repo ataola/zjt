@@ -175,7 +175,7 @@ Output is plain JSON on stdout. No `jq`, no Python required to produce it.
 - [Scope](docs/SCOPE.md) · [简体中文](docs/zh-CN/SCOPE.md) · [日本語](docs/ja/SCOPE.md) · [한국어](docs/ko/SCOPE.md)
 - [Contracts](docs/CONTRACTS.md) · [简体中文](docs/zh-CN/CONTRACTS.md) · [日本語](docs/ja/CONTRACTS.md) · [한국어](docs/ko/CONTRACTS.md)
 - [Portability](docs/PORTABILITY.md) · [简体中文](docs/zh-CN/PORTABILITY.md) · [日本語](docs/ja/PORTABILITY.md) · [한국어](docs/ko/PORTABILITY.md)
-- [Roadmap](docs/ROADMAP.md) (English) · [Extensions](docs/EXTENSIONS.md) (English) · [MCP/A2A interop](docs/INTEROP.md) (English) · [Compatibility](docs/COMPATIBILITY.md) (English) · [Gitea usage](docs/GITEA.md) (English)
+- [Roadmap](docs/ROADMAP.md) (English) · [Extensions](docs/EXTENSIONS.md) (English) · [MCP/A2A interop](docs/INTEROP.md) (English) · [Compatibility](docs/COMPATIBILITY.md) (English) · [Gitea usage](docs/GITEA.md) (English) · [Orchestration](docs/ORCHESTRATION.md) (English)
 
 ## Contributing
 

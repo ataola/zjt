@@ -16,5 +16,6 @@ English is the source of truth. Translations live under `docs/<lang>/`.
 | Interop: MCP/A2A (English) | [INTEROP](INTEROP.md) | — | — | — |
 | Compatibility (English) | [COMPATIBILITY](COMPATIBILITY.md) | — | — | — |
 | Gitea usage (English) | [GITEA](GITEA.md) | — | — | — |
+| Orchestration (English) | [ORCHESTRATION](ORCHESTRATION.md) | — | — | — |
 
 Start with the [README](../README.md). If a translation disagrees with the English text, the English text wins.

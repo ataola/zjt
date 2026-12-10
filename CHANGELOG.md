@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- `docs/ORCHESTRATION.md`: how to connect an AI CLI, the commands agents use, and three orchestration patterns (human, scripted, agent-led).
+
 ## [0.8.0] - 2026-12-10
 
 ### Documentation
