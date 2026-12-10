@@ -34,6 +34,9 @@ AI CLI を 2 つ以上使うと、どのマシンでも同じ 3 つの問題が�
 
 グラフエディタが欲しいならプラットフォームを。1 つのエージェントが欲しいならターミナルエージェントを。zjt はその間の層です。
 
+<p align="center"><img src="docs/zjt-demo.gif" alt="zjt demo: a lead dispatches tasks, then the read-only web view" width="820"></p>
+<p align="center"><sub>13 秒：lead が 2 つのタスクと 1 つの失敗を捌き、最後に読み取り専用の Web ビュー。</sub></p>
+
 ## これは何ではないか
 
 - **モデルでも中継でもありません。** zjt は CLI の起動と調整だけを行い、モデルを呼びません。

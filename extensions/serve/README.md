@@ -6,6 +6,8 @@ not depend on it; if the service is not running, every CLI command still works.
 It reads the same files the CLI writes: `events/*.tsv`, `tasks/*.task` and the
 local lease directory. It never writes, never calls a model, and has no database.
 
+![web view demo](../../docs/serve-demo.gif)
+
 ## Build and run
 
 ```bash

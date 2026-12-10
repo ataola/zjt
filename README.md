@@ -34,6 +34,9 @@ It is deliberately boring: one dispatcher, one file per subcommand, plain text s
 
 If you want a graph editor, use a platform. If you want one agent, use a terminal agent. zjt is the piece between them.
 
+<p align="center"><img src="docs/zjt-demo.gif" alt="zjt demo: a lead dispatches tasks, then the read-only web view" width="820"></p>
+<p align="center"><sub>13 seconds: a lead dispatches two tasks and one failure, then the read-only web view.</sub></p>
+
 ## What it is not
 
 - **Not a model or a proxy.** zjt launches and coordinates CLIs; it never calls a model itself.

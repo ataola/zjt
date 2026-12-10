@@ -11,7 +11,11 @@ set -uo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 Z="$root/bin/zjt"
 keep=0
-[ "${1:-}" = "--keep" ] && keep=1
+pace=0
+for a in "$@"; do
+  [ "$a" = "--keep" ] && keep=1
+  [ "$a" = "--pace" ] && pace=1
+done
 
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/zjt-orchestrate.XXXXXX") || exit 1
 export ZJT_CONFIG_DIR="$tmp/config"
@@ -27,7 +31,10 @@ if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
 else
   b=''; c=''; d=''; o=''
 fi
-step() { printf '\n%s%s▶ %s%s\n' "$b" "$c" "$*" "$o"; }
+step() {
+  printf '\n%s%s▶ %s%s\n' "$b" "$c" "$*" "$o"
+  [ "$pace" -eq 1 ] && sleep 0.45
+}
 
 # Fake CLIs: plain shell scripts, so the demo needs no model provider.
 cat >"$tmp/worker-ok.sh" <<'SH'

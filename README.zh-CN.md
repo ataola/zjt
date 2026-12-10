@@ -34,6 +34,9 @@
 
 想要图形化编排，用平台；只想要一个 agent，用终端 agent。zjt 是它们中间的那一层。
 
+<p align="center"><img src="docs/zjt-demo.gif" alt="zjt demo: a lead dispatches tasks, then the read-only web view" width="820"></p>
+<p align="center"><sub>13 秒：lead 派两个任务、一个失败，然后是只读网页视图。</sub></p>
+
 ## 它不是什么
 
 - **不是模型，也不是中转。** zjt 只负责启动和协调 CLI，自己从不调用模型。

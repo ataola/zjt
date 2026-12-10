@@ -5,6 +5,8 @@ CLIs do. "Connecting an AI" means making that CLI callable in one shot, and
 "orchestration" means a script or an agent issuing zjt commands while zjt keeps
 the state.
 
+![terminal demo](orchestrate-demo.gif)
+
 ## Try it
 
 ```bash

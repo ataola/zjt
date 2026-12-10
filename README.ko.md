@@ -34,6 +34,9 @@ AI CLI를 두 개 이상 쓰면 어느 머신에서든 같은 세 가지 문제�
 
 그래프 편집기가 필요하면 플랫폼을, 에이전트 하나면 터미널 에이전트를 쓰세요. zjt는 그 사이의 층입니다.
 
+<p align="center"><img src="docs/zjt-demo.gif" alt="zjt demo: a lead dispatches tasks, then the read-only web view" width="820"></p>
+<p align="center"><sub>13초: lead가 작업 2개와 실패 1개를 처리하고, 마지막에 읽기 전용 웹 뷰.</sub></p>
+
 ## 이것이 아닌 것
 
 - **모델도 프록시도 아닙니다.** zjt는 CLI를 실행·조정할 뿐 모델을 호출하지 않습니다.

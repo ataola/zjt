@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- `docs/zjt-demo.gif`: 13-second demo (terminal dispatch + the read-only web view); `orchestrate-demo.gif` and `serve-demo.gif` used by the guides.
+
 ## [0.9.0] - 2026-12-10
 
 ### Added
