@@ -184,7 +184,7 @@ zjt gate --json
 
 ## 参与
 
-见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)（[English](CONTRIBUTING.md) · [日本語](CONTRIBUTING.ja.md) · [한국어](CONTRIBUTING.ko.md)）。安全问题：[SECURITY.md](SECURITY.md)。社区约定：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+见 [CONTRIBUTING.zh-CN.md](CONTRIBUTING.zh-CN.md)（[English](CONTRIBUTING.md) · [日本語](CONTRIBUTING.ja.md) · [한국어](CONTRIBUTING.ko.md)）。安全问题：[SECURITY.md](SECURITY.md)。社区约定：[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。讨论与反馈也会发在 [LINUX DO](https://linux.do/) 社区。
 
 ## 许可
 

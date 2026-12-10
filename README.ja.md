@@ -185,7 +185,7 @@ zjt gate --json
 
 ## コントリビューション
 
-[CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) を参照してください（[English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [한국어](CONTRIBUTING.ko.md)）。セキュリティ: [SECURITY.md](SECURITY.md)。コミュニティ規範: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。
+[CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) を参照してください（[English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [한국어](CONTRIBUTING.ko.md)）。セキュリティ: [SECURITY.md](SECURITY.md)。コミュニティ規範: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)。議論とフィードバックは [LINUX DO](https://linux.do/) コミュニティでも行っています。
 
 ## ライセンス
 

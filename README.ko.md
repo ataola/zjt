@@ -185,7 +185,7 @@ zjt gate --json
 
 ## 기여
 
-[CONTRIBUTING.ko.md](CONTRIBUTING.ko.md)를 보세요([English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [日本語](CONTRIBUTING.ja.md)). 보안: [SECURITY.md](SECURITY.md). 커뮤니티 규범: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+[CONTRIBUTING.ko.md](CONTRIBUTING.ko.md)를 보세요([English](CONTRIBUTING.md) · [简体中文](CONTRIBUTING.zh-CN.md) · [日本語](CONTRIBUTING.ja.md)). 보안: [SECURITY.md](SECURITY.md). 커뮤니티 규범: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). 논의와 피드백은 [LINUX DO](https://linux.do/) 커뮤니티에서도 진행합니다.
 
 ## 라이선스
 
