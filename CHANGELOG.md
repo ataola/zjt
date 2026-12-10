@@ -7,9 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-12-10
+
+### Added
+
+- GitHub release automation: `.github/workflows/release.yml` builds the five
+  `zjt-serve` binaries and attaches them to the release with generated notes on
+  every `v*` tag.
+
 ### Documentation
 
 - `docs/PORTABILITY.md`: why native Windows is not supported and how to run under WSL2 (paths, CRLF, SSH keys, web view).
+- `docs/PUBLISHING.md`: how the 2026-12-10 public launch was done, and why tags
+  must be pushed one at a time.
 
 ## [0.9.2] - 2026-12-10
 

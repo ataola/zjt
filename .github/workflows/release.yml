@@ -1,0 +1,64 @@
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: extensions/serve/go.mod
+          cache: false
+
+      # Optional web view: build binaries so users do not need Go.
+      - name: build serve binaries
+        run: |
+          set -e
+          mkdir -p dist
+          cd extensions/serve
+          for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do
+            os="${target%/*}"; arch="${target#*/}"
+            GOOS="$os" GOARCH="$arch" CGO_ENABLED=0 \
+              go build -trimpath -ldflags "-s -w" -o "../../dist/zjt-serve-$os-$arch" .
+          done
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 \
+            go build -trimpath -ldflags "-s -w" -o "../../dist/zjt-serve-windows-amd64.exe" .
+          ls -l ../../dist
+
+      - name: write release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag="${GITHUB_REF_NAME}"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/generate-notes" \
+            -f tag_name="$tag" --jq .body > /tmp/generated.md
+          {
+            printf '![demo](https://github.com/%s/raw/%s/docs/zjt-demo.gif)\n\n' \
+              "$GITHUB_REPOSITORY" "$tag"
+            cat /tmp/generated.md
+          } > /tmp/notes.md
+          head -20 /tmp/notes.md
+
+      - name: create release and upload assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          tag="${GITHUB_REF_NAME}"
+          case "$tag" in
+            v*-*) extra="--prerelease" ;;
+            *)    extra="" ;;
+          esac
+          gh release create "$tag" dist/* --title "$tag" --notes-file /tmp/notes.md $extra
+          gh release view "$tag" --json url,tagName --jq '.tagName + " " + .url'
