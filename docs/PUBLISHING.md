@@ -20,6 +20,10 @@ manual: publishing is a human decision, not an automated one.
 - 2026-12-10: GitHub release automation added (`.github/workflows/release.yml`).
   Note that pushing more than three tags at once produces **no** `push` events
   for tags on GitHub, so tag-triggered workflows must be tested one tag at a time.
+- 2026-12-10: Dependabot PRs #2/#3/#4 were merged before the merge button was
+  switched to squash-only, so `main` carries three bot merge commits. They are
+  kept: the branch is published and the rulesets block force pushes. Squash-only
+  is now the only allowed merge method.
 
 ## 1. Ready on this side
 
