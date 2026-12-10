@@ -59,6 +59,43 @@ Windows는 WSL2를 사용하세요. 네이티브 `cmd`/PowerShell은 지원하�
 - tmux가 보통 없고, 레이아웃 세션이 없는 것은 정상입니다.
 - 기본 작업 스케줄러로 `zjt sync pull && zjt sync push`를 실행하세요. cron 외에는 설치하지 않습니다.
 
+### Windows
+
+**WSL2를 사용하세요. 네이티브 Windows는 지원 대상이 아닙니다.**
+
+네이티브를 권하지 않는 이유:
+
+- 본체는 bash 3.2 + POSIX 도구입니다. `cmd`/PowerShell에는 POSIX 경로, 심볼릭 링크, 실행 비트, 시그널, 프로세스 그룹에 대한 동등한 의미론이 없습니다.
+- `tmux` / `screen`은 네이티브로 없으며, 레이아웃 계층을 별도 프로그램으로 만들어야 합니다.
+- Git Bash / MSYS2 / Cygwin은 호환 계층입니다. 경로(`/c/...`), 개행, 실행 비트, 시그널 동작이 다르고 검증되지 않았으며 지원하지 않습니다.
+- Windows용으로 CLI를 다시 쓰면(PowerShell 또는 Go) 두 번째 구현이 되어 bash 코어와 어긋나고 유지보수 비용이 두 배가 됩니다.
+
+WSL2 설정:
+
+```powershell
+wsl --install -d Ubuntu     # 관리자 PowerShell, 재부팅
+```
+
+```bash
+# WSL 안에서, /mnt/c는 사용하지 않음
+sudo apt install -y git openssh-client tmux python3
+git clone <repo> ~/work/zjt
+~/work/zjt/scripts/install.sh
+zjt init --name wsl && zjt doctor
+```
+
+작업 사본은 Linux 파일 시스템(`~/work/...`)에 두세요. `/mnt/c`는 9p 마운트로 느리고 권한·개행 동작이 다릅니다.
+
+주의:
+
+- **CRLF**: `core.autocrlf=false`를 유지하고 `.gitattributes`에 맡깁니다. CRLF 스크립트는 `bad interpreter`로 실패합니다.
+- **경로**: `layout.conf` / `node.conf`에서 `C:\...`와 `/mnt/c/...`를 섞지 말고 Linux 경로만 쓰세요.
+- **SSH 키**: WSL의 `~/.ssh`에 두세요. Windows 키 저장소는 `peer` / `sync`에서 보이지 않습니다.
+- **웹 뷰**: WSL2는 `localhost`를 전달하므로 Windows 브라우저에서 `http://localhost:8787`을 열 수 있습니다. 네이티브 `zjt-serve-windows-amd64.exe`는 동기화된 저장소를 읽을 수 있지만 CLI 본체를 대체하지는 않습니다.
+- **설정 개행**: LF로 저장하는 편집기를 쓰세요.
+
+미지원: 네이티브 `cmd` / PowerShell, Git Bash / MSYS2, Cygwin. 정보 제공은 환영하지만 지원 보장은 아닙니다.
+
 ## 새 머신으로 이전(3단계)
 
 ```bash

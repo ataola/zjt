@@ -88,7 +88,7 @@ name. A profile moves config/state/data to `~/.config/zs`, `~/.local/state/zs` a
 
 The installer refuses to replace an existing `zjt` that points to another checkout; use `--force` only when you mean it.
 
-Windows: use WSL2; native Windows is not supported. The `zjt serve` binary can still read a synced repository.
+Windows: use WSL2; native Windows is not supported. See [Portability → Windows](docs/PORTABILITY.md#windows); the `zjt serve` binary can still read a synced repository.
 
 `zjt doctor` is the only supported entry point for troubleshooting: it reports the bash version, missing tools, directory permissions, node identity, sync repo state, adapter binaries and cgroup support.
 

@@ -59,6 +59,43 @@ Windows は WSL2 を使ってください。ネイティブの `cmd`/PowerShell 
 - tmux は通常無く、レイアウトセッションが無いのは想定内です。
 - 標準のタスクスケジューラで `zjt sync pull && zjt sync push` を実行してください。cron 以外は入れません。
 
+### Windows
+
+**WSL2 を使ってください。ネイティブ Windows はサポート対象外です。**
+
+ネイティブを勧めない理由:
+
+- 本体は bash 3.2 + POSIX ツールです。`cmd`/PowerShell には POSIX のパス、シンボリックリンク、実行ビット、シグナル、プロセスグループの等価な意味論がありません。
+- `tmux` / `screen` はネイティブに存在せず、レイアウト層を別プログラムにする必要があります。
+- Git Bash / MSYS2 / Cygwin は互換層で、パス（`/c/...`）、改行、実行ビット、シグナルの挙動が異なります。未検証でありサポートしません。
+- Windows 向けに CLI を書き直す（PowerShell や Go）と第二の実装になり、bash コアから乖離して保守コストが倍増します。
+
+WSL2 の手順:
+
+```powershell
+wsl --install -d Ubuntu     # 管理者 PowerShell、その後再起動
+```
+
+```bash
+# WSL 内。 /mnt/c は使わない
+sudo apt install -y git openssh-client tmux python3
+git clone <repo> ~/work/zjt
+~/work/zjt/scripts/install.sh
+zjt init --name wsl && zjt doctor
+```
+
+作業コピーは Linux 側のファイルシステム（`~/work/...`）に置きます。`/mnt/c` は 9p マウントで遅く、権限と改行の扱いも変わります。
+
+注意点:
+
+- **CRLF**: `core.autocrlf=false` を保ち、`.gitattributes` に任せます。CRLF のスクリプトは `bad interpreter` で失敗します。
+- **パス**: `layout.conf` / `node.conf` で `C:\...` と `/mnt/c/...` を混ぜず、Linux パスだけを使います。
+- **SSH 鍵**: WSL の `~/.ssh` に置きます。Windows の鍵ストアは `peer` / `sync` から見えません。
+- **Web ビュー**: WSL2 は `localhost` を転送するので、Windows のブラウザで `http://localhost:8787` を開けます。ネイティブの `zjt-serve-windows-amd64.exe` は同期済みリポジトリを読めますが、CLI 本体の代替ではありません。
+- **設定の改行**: LF で書くエディタを使ってください。
+
+非対応: ネイティブ `cmd` / PowerShell、Git Bash / MSYS2、Cygwin。情報提供は歓迎しますが、サポート保証ではありません。
+
 ## 新しいマシンへの移行（3 ステップ）
 
 ```bash

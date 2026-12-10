@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+
+- `docs/PORTABILITY.md`: why native Windows is not supported and how to run under WSL2 (paths, CRLF, SSH keys, web view).
+
 ## [0.9.2] - 2026-12-10
 
 ### Added

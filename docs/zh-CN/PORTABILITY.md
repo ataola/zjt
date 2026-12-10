@@ -59,6 +59,43 @@ Windows 用 WSL2；原生 cmd/PowerShell 不支持。`zjt serve` 二进制可在
 - 通常没有 tmux，没有布局会话是预期行为。
 - 用自带的任务计划跑 `zjt sync pull && zjt sync push`，不要装 cron 之外的东西。
 
+### Windows
+
+**用 WSL2。原生 Windows 不是支持目标。**
+
+不建议原生的原因：
+
+- 核心是 bash 3.2 + POSIX 工具。`cmd`/PowerShell 没有等价的 POSIX 路径、软链、执行位、信号和进程组语义。
+- `tmux` / `screen` 原生不存在；布局层得另写一套程序。
+- Git Bash / MSYS2 / Cygwin 是兼容层：路径（`/c/...`）、换行、执行位、信号都会变；未测试，不提供支持。
+- 为 Windows 重写 CLI（PowerShell 或 Go）等于第二套实现，会和 bash 核心漂移，维护成本翻倍。
+
+WSL2 安装：
+
+```powershell
+wsl --install -d Ubuntu     # 管理员 PowerShell，之后重启
+```
+
+```bash
+# 在 WSL 里，不要放 /mnt/c
+sudo apt install -y git openssh-client tmux python3
+git clone <仓库> ~/work/zjt
+~/work/zjt/scripts/install.sh
+zjt init --name wsl && zjt doctor
+```
+
+工作副本放 Linux 文件系统（`~/work/...`）。`/mnt/c` 是 9p 挂载：慢，而且权限和换行行为不同。
+
+坑：
+
+- **CRLF**：保持 `core.autocrlf=false`，让 `.gitattributes` 生效；带 CRLF 的脚本会报 `bad interpreter`。
+- **路径**：`layout.conf` / `node.conf` 里不要混用 `C:\...` 和 `/mnt/c/...`，只用 Linux 路径。
+- **SSH key**：放 WSL 的 `~/.ssh`，不是 Windows 的；`peer` 和 `sync` 看不到 Windows 钥匙串。
+- **网页视图**：WSL2 会转发 `localhost`，Windows 浏览器打开 `http://localhost:8787` 即可。原生 `zjt-serve-windows-amd64.exe` 能读同步仓，但不能替代 CLI 核心。
+- **配置换行**：用写 LF 的编辑器。
+
+不支持：原生 `cmd` / PowerShell、Git Bash / MSYS2、Cygwin。欢迎提供这些环境的信息，但不构成支持承诺。
+
 ## 换机流程（三步）
 
 ```bash

@@ -59,6 +59,58 @@ binary can still run on Windows against a synced repository.
 - tmux is usually absent; no layout session is expected.
 - Use the built-in task scheduler to run `zjt sync pull && zjt sync push`. Do not install anything beyond cron.
 
+### Windows
+
+**Use WSL2. Native Windows is not a supported target.**
+
+Why not native:
+
+- The core is bash 3.2 plus POSIX tools. `cmd`/PowerShell has no equivalent for
+  POSIX paths, symlinks, execute bits, signals or process groups.
+- `tmux` and `screen` do not exist natively; the layout layer would have to be a
+  different program.
+- Git Bash / MSYS2 / Cygwin are compatibility layers. Paths (`/c/...`), line
+  endings, execute bits and signal handling all differ; they are untested and
+  unsupported.
+- Rewriting the CLI for Windows (PowerShell or Go) would be a second
+  implementation. It would drift from the bash core and double the maintenance
+  for no real benefit to a single-operator tool.
+
+WSL2 setup:
+
+```powershell
+wsl --install -d Ubuntu     # admin PowerShell, then reboot
+```
+
+```bash
+# inside WSL, not /mnt/c
+sudo apt install -y git openssh-client tmux python3
+git clone <repo> ~/work/zjt
+~/work/zjt/scripts/install.sh
+zjt init --name wsl && zjt doctor
+```
+
+Keep the working copy in the Linux filesystem (`~/work/...`). `/mnt/c` is a 9p
+mount: slow, and it changes permission and line-ending behaviour.
+
+Pitfalls:
+
+- **CRLF**: keep `core.autocrlf=false` and let `.gitattributes` do its job.
+  A shell script with CRLF fails with `bad interpreter`.
+- **Paths**: do not mix `C:\...` and `/mnt/c/...` in `layout.conf` or
+  `node.conf`; use Linux paths only.
+- **SSH keys**: put them in the WSL `~/.ssh`, not the Windows one. `peer` and
+  `sync` will not see the Windows key store.
+- **Web view**: WSL2 forwards `localhost`, so `zjt serve` opened as
+  `http://localhost:8787` in a Windows browser works. The native
+  `zjt-serve-windows-amd64.exe` can read a synced repository, but it does not
+  replace the CLI core.
+- **Line endings in edited configs**: edit with an editor that writes LF.
+
+Not supported: native `cmd` / PowerShell, Git Bash / MSYS2, Cygwin. Reports from
+those environments are welcome as information, but they are not a support
+commitment.
+
 ## Moving to a new machine (three steps)
 
 ```bash

@@ -88,7 +88,7 @@ zs init --name mybox
 
 別のチェックアウトを指す `zjt` は上書きしません。本当に置き換えるときだけ `--force` を付けてください。
 
-Windows は WSL2 を使ってください。ネイティブ Windows は非対応です。`zjt serve` のバイナリは Windows でも同期済みリポジトリを読めます。
+Windows は WSL2 を使ってください。ネイティブ Windows は非対応です。詳細は [可搬性 → Windows](docs/ja/PORTABILITY.md#windows) を参照。`zjt serve` のバイナリは Windows でも同期済みリポジトリを読めます。
 
 トラブルシュートの入口は `zjt doctor` だけです。bash のバージョン、不足ツール、ディレクトリ権限、ノード ID、同期リポジトリの状態、アダプタの実行ファイル、cgroup 対応を報告します。
 

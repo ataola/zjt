@@ -88,7 +88,7 @@ zs init --name mybox
 
 다른 체크아웃을 가리키는 `zjt`는 덮어쓰지 않습니다. 정말 바꿀 때만 `--force`를 쓰세요.
 
-Windows는 WSL2를 사용하세요. 네이티브 Windows는 지원하지 않습니다. `zjt serve` 바이너리는 Windows에서도 동기화된 저장소를 읽을 수 있습니다.
+Windows는 WSL2를 사용하세요. 네이티브 Windows는 지원하지 않습니다. 자세한 내용은 [이식성 → Windows](docs/ko/PORTABILITY.md#windows)를 보세요. `zjt serve` 바이너리는 Windows에서도 동기화된 저장소를 읽을 수 있습니다.
 
 문제 해결의 유일한 진입점은 `zjt doctor`입니다. bash 버전, 빠진 도구, 디렉터리 권한, 노드 ID, 동기화 저장소 상태, 어댑터 실행 파일, cgroup 지원을 보고합니다.
 
